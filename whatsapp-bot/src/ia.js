@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import Anthropic from '@anthropic-ai/sdk'
 import { contextoFechas } from './fechas.js'
+import { reglasProgramador } from './memoria.js'
 
 const CONOCIMIENTO = readFileSync(new URL('../conocimiento.md', import.meta.url), 'utf8')
 const GEMINI_KEY = process.env.GEMINI_API_KEY || ''
@@ -110,7 +111,7 @@ Derivá cuando: el cliente pide hablar con una persona; manda un comprobante o d
 Para derivar, respondé con un mensaje breve diciendo que una persona del equipo lo va a atender por este mismo chat (en horario de lunes a viernes de 07:00 a 14:00) y terminá tu respuesta con la marca ${MARCA_DERIVAR} (el cliente no la ve).
 
 INFORMACIÓN DEL DIARIO
-${CONOCIMIENTO}`
+${CONOCIMIENTO}${reglasProgramador() ? '\n\n' + reglasProgramador() : ''}`
 }
 
 // Lo que cambia en cada mensaje va aparte, para que lo fijo quede en la caché de Claude.

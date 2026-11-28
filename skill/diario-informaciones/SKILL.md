@@ -1075,6 +1075,17 @@ https://claude.ai/artifact/Kv8tDTU625WrFrJ2qAFA5S, colección `pendientes`.
   - Claude exporta la propuesta para InDesign (script .jsx o archivo IDML) con los textos ya colocados.
   - El diseñador la ajusta a su criterio; su versión final es la que vale.
 
+## Cruce diario de carpetas al cierre (Eddy, 28/11/2026 — regla permanente)
+
+Al terminar CADA día (última pasada del día, y también sábados), antes de cerrar se hace el cruce completo **Pool ↔ ORIGINALES ↔ CORREGIDOS** y se informa a Eddy:
+
+1. **Entrada (ORIGINALES/<día de llegada>):** todo aviso del Pool recibido en los últimos 3 días tiene su original (adjunto o "TEXTO DEL CORREO.txt") en la carpeta del día en que llegó. Si falta, se sube.
+2. **Corregidos (CORREGIDOS/<fecha de la 1ª publicación>):** todo aviso confirmado o con fecha asignada para los próximos días tiene su CORREGIDO en la carpeta de su primera publicación, con el formato que lee InDesign (una línea por párrafo, sin notas de control, termina en "Op ____) DD-MES romano"; nombre "<CLIENTE> - CORREGIDO - <tipo> <dd-mm> (<código>)"), y el Pool tiene `drive_url` + `corregido_bloques`. Si falta, se arma en esa misma pasada.
+3. **Al revés:** todo documento nuevo de ORIGINALES (de cualquier camino) tiene su registro en el Pool. Si no, se carga (estudios: Berke, Abente Stewart incluidos).
+4. **Fecha válida:** al armar o revisar cada corregido se vuelve a contar el Art. 1082 (10 días desde la 1ª publicación hasta la asamblea). Si no cumple, NO se arma el corregido con esa fecha: tarjeta urgente en el Tablero y aviso a Eddy (caso EUCALOG 28/11: confirmado 30/11 con asamblea 09/12).
+5. **Orden:** carpetas de día con fecha vieja (ej. "2026-03-18", "2026-07-24"), archivos sueltos en la raíz de Mi unidad y documentos que no son de clientes (recibos de Anthropic, facturas SIFEN, etc.) se reportan; se ordenan con `ordenarSueltos` del script de adjuntos.
+6. **Reporte:** mensaje corto a Eddy con: OK (avisos completos), FALTANTES (sin original / sin corregido / sin Pool, ordenados por fecha de publicación, los del día siguiente primero) y PROBLEMAS (fechas que no cumplen, carpetas desordenadas). Lo que sale al día siguiente sin corregido es prioridad máxima.
+
 ## Pedidos de "la publicación" y reclamos (Eddy, 27/11/2026 — caso LEMANITA)
 
 - Si el cliente pide la publicación, el link o "dónde sale": responder con las **fechas exactas** de sus ediciones y **adjuntar los PDF** de esas ediciones. Nunca mandar solo el link del archivo web (www.editorialinformaciones.com/archivo): si la edición no está cargada, el archivo muestra la fecha del día y el cliente cree que se publicó otro día.

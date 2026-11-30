@@ -285,7 +285,7 @@ async function enviarEjemplares(sock, { jid, ids, principal, nombre, telefono },
     const c = historial(principal)
     c.intentosEjemplar = (c.intentosEjemplar || 0) + 1
     if (c.intentosEjemplar >= 2) {
-      const t = `No logro ubicarla por acá; ya le paso su pedido al equipo para que le envíe las ediciones.`
+      const t = `Un momento, estoy verificando. Para que podamos identificar su solicitud, puede enviarnos también el pedido a diarioinformacionespy@gmail.com con el nombre de la empresa.`
       await escribir(sock, jid, t); anotar(principal, 'diario', t)
       await avisarAdmin(sock, `📰 No encontré ejemplares de "${buscado}" (2 intentos): ${quien}`)
       await etiquetar(sock, jid)

@@ -3,7 +3,7 @@
 
 export const RECIBIDO = `¡Recibido, gracias! Para cotizarlo, envíelo por favor a nuestro correo oficial, diarioinformacionespy@gmail.com. ¿Podría incluir el nombre de la empresa que solicita la publicación, su RUC y un teléfono de contacto para que podamos identificar su solicitud?`
 
-export const ERROR_IA = `Gracias por su mensaje. En breve le responderá alguien del equipo.`
+export const ERROR_IA = `Un momento, estoy verificando.`
 
 export const AUDIO_NO = `Disculpe, no pude escuchar bien su audio. ¿Me lo podría escribir?`
 

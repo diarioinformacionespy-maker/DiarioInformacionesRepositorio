@@ -32,6 +32,7 @@ ESTADOS = {  # preset -> (etiqueta, color de fondo, color de texto)
     "confirmacion_pago": ("Comprobante recibido", "#f7eed9", "#7a5000"),
     "pago_confirmado": ("Pago confirmado", "#e5f1e6", "#2e6b3a"),
     "solicitud_factura": ("Solicitud recibida", "#eceff3", "#3b4a5c"),
+    "consulta": ("Respuesta a su consulta", "#e3efef", ACENTO),  # 30/11/2026: respuestas cortas (horario, retiro de ejemplares, etc.)
 }
 TIPOS = {"asamblea": "Convocatoria a asamblea", "marca_registro": "Registro de marca", "marca_renovacion": "Renovación de marca",
          "marca_transferencia": "Transferencia de marca", "derecho_autor": "Derecho de autor", "constitucion": "Constitución de sociedad",
@@ -84,7 +85,7 @@ def gmail_seguro(html: str) -> str:
 def armar_correo(r: p.Resultado, *, nombre: str = "", asunto_original: str = "Publicación",
                  codigo: str = "", entidad_nombre: str = "", pago: dict | None = None,
                  horario_fuera: bool = False, referencia: list[str] | None = None,
-                 pie_firma_gmail: bool = True) -> tuple[str, str, str]:
+                 pie_firma_gmail: bool = True, parrafos: list[str] | None = None) -> tuple[str, str, str]:
     """El banner de la firma va en pequeño (300 px) debajo de "Equipo de Avisos".
     Crear el borrador con includeSignature=False para que no se repita al final del hilo."""
     pago = pago or {k: v for k, v in p.cargar_json("datos_pago.json", opcional=True).items() if not k.startswith("_")}
@@ -162,6 +163,11 @@ def armar_correo(r: p.Resultado, *, nombre: str = "", asunto_original: str = "Pu
         cuerpo.append(resumen)
         cuerpo.append(_parrafo("Apenas la ubiquemos le enviamos la copia a este mismo correo."))
         texto += ["Recibimos su solicitud. Estamos buscando la factura en el archivo y apenas la ubiquemos le enviamos la copia."]
+    elif r.preset == "consulta":
+        # Respuesta libre en formato KV (Eddy 30/11/2026: NINGUNA respuesta sale en texto plano).
+        for t in (parrafos or []):
+            cuerpo.append(_parrafo(t))
+        texto += [_h.unescape(t).replace("<b>", "").replace("</b>", "") for t in (parrafos or [])]
     else:  # recibido / derivado
         cuerpo.append(_parrafo("Recibimos su aviso. Lo está revisando nuestro equipo y en breve le respondemos con el costo y la fecha de publicación."))
         if horario_fuera:

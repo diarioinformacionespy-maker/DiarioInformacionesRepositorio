@@ -134,7 +134,7 @@ def armar_correo(r: p.Resultado, *, nombre: str = "", asunto_original: str = "Pu
                   f"{pago.get('banco','')} · Titular: {pago.get('titular','')} · Cuenta: {pago.get('nro_cuenta','')} · RUC: {pago.get('ruc','')}"]
     elif r.preset == "faltan_datos":
         cuerpo.append(_parrafo("Recibimos su aviso. Para poder pasarle el costo y la fecha de publicación necesitamos que nos indique o corrija lo siguiente:"))
-        cuerpo.append("".join(f'<p style="margin:0 0 8px;font:14px/1.5 {SANS};color:{TEXTO}">☐ {e(f)}</p>' for f in r.faltantes))
+        cuerpo.append("".join(f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 8px"><tr><td style="width:18px;vertical-align:top;font:bold 16px/1.4 {SANS};color:{ACENTO}">&#8226;</td><td style="font:14px/1.5 {SANS};color:{TEXTO}">{e(f)}</td></tr></table>' for f in r.faltantes))  # Eddy 30/11: viñeta (•), no cuadraditos
         if referencia:
             cuerpo.append(f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef4f4;border-left:3px solid {ACENTO};margin:6px 0 16px"><tr><td style="padding:12px 16px;font:14px/1.6 {SANS};color:{TEXTO}"><b>Para que tenga una referencia</b><br>' + "<br>".join(referencia) + '</td></tr></table>')
             texto += ["", "Para que tenga una referencia:", *[_h.unescape(x).replace("<b>","").replace("</b>","") for x in referencia]]

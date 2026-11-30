@@ -36,7 +36,7 @@ export async function accessToken() {
   return cache.token
 }
 
-async function gmail(ruta) {
+export async function gmail(ruta) {
   const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + ruta, {
     headers: { Authorization: 'Bearer ' + (await accessToken()) },
     signal: AbortSignal.timeout(60_000),

@@ -76,8 +76,8 @@ export function iniciarCierre(sock) {
       if (enviado === hoy) return
       const pool = poolCompleto()
       if (!pool || !sockActual) return // todavía no se leyó el Pool: se reintenta en el próximo minuto
-      writeFileSync(DATA, JSON.stringify({ dia: hoy }))
       const texto = armarCierre(pool, hoy)
+      writeFileSync(DATA, JSON.stringify({ dia: hoy, texto }))
       for (const n of DESTINOS) await sockActual.sendMessage(`${n}@s.whatsapp.net`, { text: texto })
       console.log(`📊 cierre del día enviado a ${DESTINOS.join(', ')}`)
     } catch (e) { console.error('📊 Cierre:', e.message) }

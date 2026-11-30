@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { etiquetar, quitarEtiqueta } from './etiquetas.js'
 import { esEquipo } from './alertas.js'
 import { mensajeProgramador } from './memoria.js'
+import { esGerencia, responderGerencia } from './gerencia.js'
 import * as R from './respuestas.js'
 import { responderIA, transcribirAudio } from './ia.js'
 import { buscarEjemplares, gmailConfigurado } from './gmail.js'
@@ -92,6 +93,9 @@ function extraerTexto(message) {
     ''
   const adjunto = Boolean(m.imageMessage || m.documentMessage || m.videoMessage)
   const audio = m.audioMessage || null
+  const q = m.extendedTextMessage?.contextInfo?.quotedMessage
+  const citado = q && (q.conversation || q.extendedTextMessage?.text || '')
+  if (citado && texto) return { texto: `[Responde a este mensaje: "${citado.slice(0, 1500)}"]\n${texto.trim()}`, adjunto, audio }
   return { texto: texto.trim(), adjunto, audio }
 }
 
@@ -161,6 +165,18 @@ function programarRespuesta(sock, datos) {
 async function contestar(sock, { jid, ids, principal, nombre, telefono }) {
   if (enPausa(ids)) return
   const c = historial(principal)
+  if (esGerencia(telefono)) { // Luzana: preguntas de gerencia, con datos del Pool y de GNB
+    try {
+      await sock.sendPresenceUpdate('composing', jid).catch(() => {})
+      const t = await responderGerencia(c.msgs)
+      await sock.sendMessage(jid, { text: t.replace(/\*\*(.+?)\*\*/g, '*$1*') })
+      anotar(principal, 'diario', t)
+    } catch (e) {
+      console.error('Gerencia:', e.message)
+      await sock.sendMessage(jid, { text: 'Disculpe, no pude consultar los datos en este momento. Pruebe de nuevo en unos minutos.' })
+    }
+    return
+  }
   let r
   const t0 = Date.now()
   try {

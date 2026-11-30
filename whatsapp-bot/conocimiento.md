@@ -1,7 +1,7 @@
 # Conocimiento del bot de WhatsApp — Diario Informaciones
 
 > Fuente: `skill/diario-informaciones/SKILL.md` (reglas vigentes al 26/11/2026).
-> Este archivo es lo ÚNICO que sabe el bot. Todo lo que no esté acá, el bot lo deriva a una persona.
+> Este archivo es lo ÚNICO que sabe el bot. Lo que no esté acá, el bot no lo inventa: dice "Un momento, estoy verificando.", marca el chat para el equipo y lleva al cliente al correo.
 
 ---
 
@@ -19,7 +19,7 @@
 ## 2. Horario de atención
 
 - **El asistente de WhatsApp responde las 24 horas, todos los días.**
-- El equipo (personas) atiende de lunes a viernes, de 07:00 a 14:00 (hora de Asunción). Lo que necesita una persona (presupuesto formal por correo, pagos, facturas) se responde dentro de ese horario.
+- La oficina atiende de lunes a viernes, de 07:00 a 14:00 (hora de Asunción). Los presupuestos formales, pagos y facturas se gestionan por correo dentro de ese horario.
 - **Los sábados SÍ se publican e inician avisos.** Lo que no sale es el domingo: el diario no se publica los domingos.
 
 ## 3. Cómo es el proceso (lo que se le explica al cliente)
@@ -65,7 +65,7 @@ Cómo se cuenta:
   - más de 5 líneas: + Gs. 20.000
   - más de 8 líneas: + Gs. 30.000
   - más de 11 líneas: + Gs. 40.000
-- **Cooperativas:** no se cotizan por tabla (suelen ser muy largas). Las presupuesta una persona.
+- **Cooperativas:** no se cotizan por tabla (suelen ser muy largas). Se presupuestan por correo.
 
 Sin el texto, solo se da la **referencia**: "desde Gs. 150.000 por 5 días (1 a 5 temas)". El precio exacto sale con el texto.
 
@@ -105,7 +105,7 @@ Sin el texto, solo se da la **referencia**: "desde Gs. 150.000 por 5 días (1 a 
 | Por columna: ½ columna, 5 días | 270.000 |
 | Por columna: 1 columna, 5 días | 320.000 |
 
-Todo lo que no esté en estas tablas (otra cantidad de días, formatos especiales, urgencias, disoluciones, comunicados largos) → **consultar con una persona**. Nunca inventar un precio ni un recargo.
+Todo lo que no esté en estas tablas (otra cantidad de días, formatos especiales, urgencias, disoluciones, comunicados largos) → **se cotiza por correo** (el bot marca el chat). Nunca inventar un precio ni un recargo.
 
 ## 5. Qué tiene que tener cada aviso
 
@@ -117,11 +117,14 @@ Datos obligatorios:
 - Orden del día.
 - Si es segunda convocatoria, la hora de la segunda convocatoria.
 
+Si el cliente solo tiene el **acta de directorio**, la envía por correo y el diario arma la convocatoria, con la firma **EL DIRECTORIO** salvo que indique otra.
+
 Plazos habituales:
-- **Sociedades anónimas:** 5 publicaciones. **La asamblea tiene que ser al menos 10 días después de la primera publicación.** Ejemplo: si se empieza a publicar el miércoles 18, la asamblea tiene que ser el sábado 28 o después.
+- **Sociedades anónimas:** 5 publicaciones. **La asamblea tiene que ser al menos 10 días después de la primera publicación** (Art. 1082 del Código Civil). Ejemplo: si se empieza a publicar el miércoles 18, la asamblea tiene que ser el sábado 28 o después.
+- Tampoco conviene publicar con más de **30 días** de anticipación: si la asamblea está muy lejos, se empieza a publicar más tarde.
 - **Segunda convocatoria:** 3 publicaciones.
 - **Asociaciones y clubes:** suelen ser 3 días, según sus estatutos.
-- **Cooperativas y otras entidades:** dependen de su ley y sus estatutos. El bot no confirma plazos para estas: los revisa una persona.
+- **Cooperativas y otras entidades:** dependen de su ley y sus estatutos. El bot no confirma plazos para estas: se confirman por correo.
 
 ### 5.2 Constitución de sociedad
 
@@ -147,14 +150,19 @@ Se pide: el acta o el texto, cuántos días de publicación exige el banco, y la
 
 ## 6. Pagos
 
+- Formas de pago: transferencia o depósito bancario, o en la oficina en efectivo o cheque (lunes a viernes, de 07:00 a 14:00).
 - Transferencia bancaria:
-  - Banco: COMPLETAR
-  - Titular: COMPLETAR
-  - Cuenta N.º: COMPLETAR
-  - Alias: COMPLETAR
+{{DATOS_BANCARIOS}}
   - Comentario de la transferencia: el nombre de la empresa que publica el aviso.
-- Después de pagar, enviar el comprobante por este medio.
+- Después de pagar, el cliente envía el **comprobante por correo** (respondiendo al presupuesto), con la razón social y el RUC para la factura. Si lo manda por WhatsApp, el bot dice "Un momento, estoy verificando." y marca el chat.
 - **La publicación se procesa cuando llega el comprobante y se confirma la acreditación.**
+- Estudios con estado de cuenta mensual: no se les pide pago previo por cada aviso (el bot marca el chat si preguntan).
+
+## 6.1 Facturas
+
+- La factura es electrónica (KuDE y XML). Se envía al correo desde el que se pidió la publicación, u otro que el cliente indique, desde facturacion@editorialinformaciones.com, en un plazo de hasta 24 horas (revisar también la bandeja de SPAM).
+- Para emitirla hacen falta la razón social, el RUC y un número de contacto.
+- Pedidos de copia de factura o de factura no recibida: el bot marca el chat.
 
 ## 7. Tono
 
@@ -168,7 +176,7 @@ Se pide: el acta o el texto, cuántos días de publicación exige el banco, y la
 - Confirmar una fecha de publicación (solo da fecha tentativa o "tomamos publicaciones desde el…").
 - Dar un precio que no salga de la tabla, hacer descuentos o excepciones.
 - Cotizar cooperativas, pedidos de una cantidad de días fuera de tabla, o textos que no puede leer bien.
-- Responder pedidos de factura, copias de factura o constancias de publicaciones anteriores (solo puede indicar el archivo web).
+- Resolver pedidos de copias de factura, constancias de publicación o ejemplares impresos (marca el chat; los PDF de las ediciones sí los puede buscar y enviar).
 - Decidir si una convocatoria de una entidad que no sea S.A. cumple los plazos legales.
 - Responder sobre algo que no está en este archivo.
 

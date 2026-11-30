@@ -10,6 +10,21 @@ metadata:
 Objetivo: que una persona escriba por WhatsApp con su aviso judicial (edicto, citación, remate, llamado, etc.), el sistema lo lea, calcule un presupuesto de publicación en DIARIO INFORMACIONES y responda por Gmail con un preset aprobado.
 
 
+## 000. FLUJO OBLIGATORIO DE CADA AVISO Y PASADAS (Eddy, 30/11/2026 — regla permanente, la más reciente; manda sobre lo anterior)
+
+**Pasadas:** lun–vie, horario de atención 07:00–15:00 (Asunción), una pasada de correo **cada 5 minutos**. Fuera de ese horario (noches, sábado y domingo), cada 30 min. Corren en la conversación principal, encadenadas con `send_later` (una sola pendiente a la vez). Eddy lo AUTORIZÓ de forma explícita el 30/11/2026: si la cadena se corta o la sesión se reinicia, volver a armarla sin preguntar.
+
+**En cada pasada:** responder (envío automático, reglas de CLAUDE.md del 27/11) todo hilo cuyo último mensaje sea del cliente, sin respuesta nuestra posterior, sin borrador y sin Label_8 ni Label_15. Fechas solo con pago verificado en GNB/Sudameris. Si no se sabe qué responder → Label_15 "⏸ PENDIENTE" + tarjeta en el Tablero.
+
+**Cada vez que un cliente manda su aviso (o una versión nueva), siempre, en este orden:**
+1. **ORIGINAL → Drive** "Adjuntos clientes/ORIGINALES/<AAAA-MM-DD día de llegada>" (id raíz 14rjd_HBXbUD8ZTr-tAoidPNRcK3w00V8). Si no vino archivo, guardar el texto del correo como Doc.
+2. **CORREGIR** con las Reglas de corrección: doc "Corrección de Asambleas — Diario Informaciones" https://claude.ai/artifact/6jTV3HLvW7QoAWzRGGCE4F (pestaña "Pool de reglas de corrección", leer con Claude Docs). Nunca cambiar datos (nombres, fechas, horas, lugares); lo dudoso va a tarjeta del Tablero.
+3. **CORREGIDO → Drive** "ORIGINALES/CORREGIDOS/<AAAA-MM-DD 1ª publicación>" (id raíz 1U9Qbsjx47OLvRMmi-2q9oP0s6YW28w3n). Nombre: "<CLIENTE> - CORREGIDO - <tipo> <dd-mm> (<código>)". Formato InDesign: un renglón por párrafo, sin notas de control, termina con "Op ____) DD-MES". Si ya hay uno para ese aviso, se reemplaza (nunca dos).
+4. **Pool:** drive_url = corregido, drive_url_2 = original, corregido_bloques completos.
+5. **InDesign arma el diario estirando de la carpeta CORREGIDOS** (y del Pool). Nada se arma desde ORIGINALES.
+
+Al cierre de cada día: cruce Pool ↔ ORIGINALES ↔ CORREGIDOS (ver "Cruce diario de carpetas al cierre").
+
 ## 00. ANTE LA DUDA, BORRADOR — REGLA PERMANENTE (Eddy, 13/11/2026). Está por encima de cualquier autorización de envío automático
 Si Claude **duda o no sabe qué hacer** en un correo, la respuesta queda **SIEMPRE en BORRADOR** con el KV, Label_8 "✋ HUGO - PULSAR ENVIAR", UNREAD e INBOX, y **Hugo la envía a mano**. Esta regla **NO se levanta nunca**: tampoco en temporada alta ni cuando se habiliten los envíos automáticos (§0 ter, "Aguardamos su pago", "Recibido" a estudios, confirmaciones de pago, etc.). Un correo con duda **nunca** sale solo.
 Cuenta como duda, entre otros casos:

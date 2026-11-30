@@ -170,8 +170,25 @@ def contar_lineas(texto: str, desde_por_escritura: bool = True) -> int:
         i = normalizar(t).find("por escritura")
         if i >= 0:
             t = t[i:]
-    return sum(max(1, math.ceil(len(l.strip()) / CARACTERES_POR_LINEA))
-               for l in t.splitlines() if l.strip())
+    lineas = [l.strip() for l in t.splitlines() if l.strip()]
+    # Eddy 30/11/2026: la línea de lugar y fecha al pie y la firma institucional NO cuentan para el precio.
+    while lineas and es_pie_no_cobrable(lineas[-1]):
+        lineas.pop()
+    return sum(max(1, math.ceil(len(l) / CARACTERES_POR_LINEA)) for l in lineas)
+
+
+_FIRMAS_PIE = ("el directorio", "la comision directiva", "el consejo de administracion", "la gerencia",
+               "el presidente", "la presidencia", "el sindico", "la administracion")
+_RE_LUGAR_FECHA = re.compile(r"^[a-z .]{3,40},?\s+\d{1,2}\s+(de\s+)?[a-z]+\s+(de\s+|del\s+)?\d{1,2}?\.?\d{3,4}\.?-?$")
+
+
+def es_pie_no_cobrable(linea: str) -> bool:
+    """True si la línea es la firma institucional ('El Directorio') o el lugar y fecha al pie
+    ('Asunción, 1 de diciembre de 2026'). Eddy 30/11/2026: no inciden en el precio."""
+    n = normalizar(linea).strip(" .-:")
+    if n in _FIRMAS_PIE:
+        return True
+    return bool(_RE_LUGAR_FECHA.match(n))
 
 
 # --------------------------------------------------------------------------- #

@@ -29,10 +29,11 @@ export function reglasProgramador() {
 export function mensajeProgramador(telefono, texto) {
   if (!NUMERO || !CLAVE || String(telefono || '').replace(/\D/g, '') !== NUMERO) return null
   const t = texto.trim()
-  const m = t.match(/^#programador\s+(.+)$/i)
+  const m = t.match(/^#\s*programador\s*(\S*)\s*$/i) // acepta "#programador clave", "#programadorclave" y "#Programador clave"
   if (m) {
     if (fallidos >= 5) return '🔒 Demasiados intentos. Reinicie el bot para volver a intentar.'
-    if (m[1].trim() !== CLAVE) { fallidos++; return '❌ Clave incorrecta.' }
+    const intentos = [m[1], t.replace(/^#\s*/, '').replace(/\s+/g, '')].map((x) => x.toLowerCase())
+    if (!intentos.includes(CLAVE.toLowerCase())) { fallidos++; return '❌ Clave incorrecta.' }
     fallidos = 0
     activoHasta = Date.now() + HORAS * 3600_000
     return `🛠️ Modo programador activo por ${HORAS} h.\nCada mensaje que me mande lo guardo como regla para todos los chats.\n#memoria: ver reglas · #borrar N: borrar una · #salir: terminar`

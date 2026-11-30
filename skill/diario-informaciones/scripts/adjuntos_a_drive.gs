@@ -1,5 +1,10 @@
 /**
  * Diario Informaciones - Copia automática de adjuntos de clientes a Drive.
+ * Versión 5 (30/11/2026, pedido de Eddy "ordenar el drive automáticamente"):
+ *  instalar() agrega un segundo disparador que corre ordenarSueltosAuto CADA HORA: mueve solo los
+ *  archivos de clientes que quedan sueltos en la raíz de Mi unidad (por "Añadir a Drive") a
+ *  ORIGINALES/<día> y reubica las carpetas de día mal fechadas. Nunca borra archivos.
+ *  ACTUALIZAR: pegar este código, guardar y ejecutar "instalar" UNA vez.
  * Versión 4 (27/11/2026):
  *  1) copiarAdjuntos ya NO procesa mensajes de más de 3 días (cuando un hilo viejo recibe una
  *     respuesta nueva, los mensajes viejos se marcan como hechos y no crean carpetas de días pasados).
@@ -40,6 +45,7 @@ var MAX_RECORDADOS = 3000;                 // ids de mensajes ya procesados
 function instalar() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('copiarAdjuntos').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('ordenarSueltosAuto').timeBased().everyHours(1).create();   // v5
   marcarExistentes_();   // evita volver a copiar lo que la versión 1 ya guardó
   copiarAdjuntos();
 }
@@ -173,6 +179,12 @@ function carpeta_(padre, nombre) {
 /** Selecciones para el menú Ejecutar del editor de Apps Script. */
 function ordenarSueltosPrueba() { ordenarSueltos(true); }
 function ordenarSueltosAhora() { ordenarSueltos(false); }
+/** v5: lo corre el disparador horario que crea instalar(). */
+function ordenarSueltosAuto() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  try { ordenarSueltos(false); } finally { lock.releaseLock(); }
+}
 
 /**
  * v4: ordena archivos de clientes. Sin argumentos SIMULA (no mueve nada, solo registra).

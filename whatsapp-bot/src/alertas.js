@@ -16,7 +16,10 @@ let sockActual = null, iniciado = false, ultimoError = ''
 let enviadas = {}
 try { enviadas = JSON.parse(readFileSync(DATA, 'utf8')) } catch {}
 
-export const esEquipo = (tel) => !!tel && DESTINOS.includes(String(tel).replace(/\D/g, ''))
+// Números del equipo a los que el bot NO contesta como a clientes (por defecto, ninguno: el bot les contesta).
+// Para silenciarlo con alguien: EQUIPO_SIN_RESPUESTA=5959...,5959... en el .env
+const SIN_RESPUESTA = (process.env.EQUIPO_SIN_RESPUESTA || '').split(',').map((s) => s.replace(/\D/g, '')).filter(Boolean)
+export const esEquipo = (tel) => !!tel && SIN_RESPUESTA.includes(String(tel).replace(/\D/g, ''))
 
 async function drive(ruta) {
   const res = await fetch('https://www.googleapis.com/drive/v3/' + ruta, {

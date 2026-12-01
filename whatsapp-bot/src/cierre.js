@@ -37,6 +37,7 @@ const grupo = (t = '') => {
 }
 
 export function armarCierre(pool, hoy = hoyPY(), gnb = null) {
+  if (!pool) pool = { avisos: {}, dias: {}, sinCopia: true }
   const anio = hoy.slice(0, 4)
   const avisos = Object.values(pool.avisos || {}).filter((a) => a.estado !== 'liberada')
   const pagados = avisos.filter((a) => (a.estado === 'confirmada' || /pagad/.test(a.estado || '')) && !a.estudio && fechaPago(a, anio) === hoy)
@@ -57,15 +58,21 @@ export function armarCierre(pool, hoy = hoyPY(), gnb = null) {
 
   const L = [`📊 *CIERRE DEL DÍA* · ${fechaTexto(isoAFecha(hoy))}`, '']
   if (gnb) {
-    L.push(`🏦 *GNB hoy*`, `   ⬇️ Entró: *${gs(gnb.entradas.total)}* (${gnb.entradas.cantidad})`, `   ⬆️ Salió: *${gs(gnb.salidas.total)}* (${gnb.salidas.cantidad})`)
-    for (const x of gnb.salidas.detalle.slice(0, 8)) L.push(`      · ${gs(x.importe)} a ${x.a || '?'}${x.concepto ? ' — ' + x.concepto : ''}`)
-    L.push(`   = Neto: ${gs(gnb.neto)}`, '')
+    const cap = (t) => String(t || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()).slice(0, 40)
+    L.push(`🏦 *GNB hoy*`, `⬇️ *Entró: ${gs(gnb.entradas.total)}* (${gnb.entradas.cantidad})`)
+    for (const x of gnb.entradas.detalle.slice(0, 15)) L.push(`   · ${x.hora} ${gs(x.importe)} de ${cap(x.de) || '?'}${x.comentario && x.comentario !== 'NN' ? ' — ' + x.comentario : ''}`)
+    if (gnb.entradas.cantidad > 15) L.push(`   · y ${gnb.entradas.cantidad - 15} más`)
+    L.push(`⬆️ *Salió: ${gs(gnb.salidas.total)}* (${gnb.salidas.cantidad})`)
+    for (const x of gnb.salidas.detalle.slice(0, 10)) L.push(`   · ${x.hora} ${gs(x.importe)} a ${cap(x.a) || '?'}${x.concepto ? ' — ' + x.concepto : ''}`)
+    L.push(`= *Neto del día: ${gs(gnb.neto)}*`, '')
   }
+  const fresca = !pool.sinCopia && String(new Date(pool.actualizado || 0).toLocaleDateString('en-CA', { timeZone: 'America/Asuncion' })) === hoy
+  if (!fresca) { L.push(gnb ? 'Según los avisos del Banco GNB. Aviso automático.' : 'No pude leer los datos del día.'); return L.join('\n') }
   L.push(`💰 Avisos marcados como pagados hoy en el Pool: ${gs(total)} (${pagados.length} ${pagados.length === 1 ? 'aviso' : 'avisos'})`)
   for (const g of ['Asambleas', 'Marcas', 'Sociedades y estatutos', 'Otros avisos']) if (porGrupo[g]) L.push(`   · ${g}: ${porGrupo[g].n} — ${gs(porGrupo[g].gs)}`)
   L.push('', `📨 Pedidos nuevos hoy: ${nuevos}`, `⏳ Presupuestados sin pagar: ${pend.length}${pendGs ? ' — ' + gs(pendGs) : ''}`, `💳 Pagos para verificar: ${verificar}`)
   L.push(`📅 Mañana (${fechaTexto(isoAFecha(manana))}): ${ESTADO[est] || '—'} · salen ${salenManana} avisos`)
-  L.push('', `Según el Pool (copia de las ${copia}). Aviso automático.`)
+  L.push('', `Banco: avisos de GNB. Avisos: Pool (copia de las ${copia}). Aviso automático.`)
   return L.join('\n')
 }
 
@@ -82,7 +89,7 @@ export function iniciarCierre(sock) {
       try { enviado = JSON.parse(readFileSync(DATA, 'utf8')).dia } catch {}
       if (enviado === hoy) return
       const pool = poolCompleto()
-      if (!pool || !sockActual) return // todavía no se leyó el Pool: se reintenta en el próximo minuto
+      if (!sockActual) return
       let gnb = null
       try { gnb = await movimientosGnb(hoy, hoy) } catch (e) { console.error('📊 Cierre (GNB):', e.message) }
       const texto = armarCierre(pool, hoy, gnb)

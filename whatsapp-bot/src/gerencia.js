@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import Anthropic from '@anthropic-ai/sdk'
 import { poolCompleto, estados } from './pool.js'
-import { creditosGnb } from './gnb.js'
+import { movimientosGnb } from './gnb.js'
 import { fechaPago } from './cierre.js'
 
 const NUMEROS = (process.env.GERENCIA_NUMEROS || '').split(',').map((s) => s.replace(/\D/g, '')).filter(Boolean)
@@ -40,8 +40,8 @@ const HERRAMIENTAS = [
     input_schema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
-    name: 'creditos_gnb',
-    description: 'Plata que ENTRÓ a la cuenta GNB del diario, leída de los avisos del banco en el correo, entre dos fechas. Devuelve el TOTAL ya sumado, la cantidad y cada crédito (fecha, hora, importe, quién envió, banco de origen, comentario y comprobante). Las transferencias que salen de la cuenta no se cuentan. Es la fuente para saber qué plata entró a la cuenta GNB. No incluye la cuenta Sudameris de Luzana ni depósitos en efectivo.',
+    name: 'movimientos_gnb',
+    description: 'Movimientos REALES de la cuenta GNB del diario entre dos fechas, leídos de los avisos del banco en el correo. Devuelve: entradas (transferencias recibidas: total ya sumado, cantidad y detalle con fecha, hora, importe, de quién, banco y comentario), salidas (transferencias enviadas: total, cantidad y detalle con fecha, hora, importe, a quién, banco y concepto) y neto (entradas menos salidas). Es la fuente de verdad para cuánto entró o salió.',
     input_schema: {
       type: 'object',
       properties: {
@@ -84,7 +84,7 @@ async function ejecutar(nombre, input) {
   try {
     if (nombre === 'consultar_pool') return consultarPool(input || {})
     if (nombre === 'pagos_sin_asignar') { const p = poolCompleto(); return p ? Object.entries(p.pagos_sin_asignar || {}).map(([id, x]) => ({ id, ...x })) : { error: 'Sin copia del Pool' } }
-    if (nombre === 'creditos_gnb') return await creditosGnb(input.desde, input.hasta)
+    if (nombre === 'movimientos_gnb') return await movimientosGnb(input.desde, input.hasta)
     if (nombre === 'estado_dias') { const p = poolCompleto(); return p ? estados(p) : { error: 'Sin copia del Pool' } }
     return { error: 'herramienta desconocida' }
   } catch (e) { return { error: e.message.slice(0, 200) } }
@@ -98,9 +98,9 @@ Ahora es ${ahoraPY()} (hora de Asunción). Hoy es ${hoyPY()}.
 
 CÓMO TRABAJÁS
 - Usá las herramientas para buscar los datos; nunca inventes cifras. Si un dato no está en las herramientas (por ejemplo la cuenta Sudameris o depósitos en efectivo), decilo claro.
-- Para "cuánto entró", "cuánto se cobró" o el reporte del día, la fuente es creditos_gnb (usá su total, no sumes vos). El Pool dice qué avisos están marcados como pagados, que no siempre coincide con lo que entró ese día al banco: si hay diferencias, mostralas.
-- "Confirmada" en el Pool = pagado. Para saber si entró plata a GNB, usá creditos_gnb y cruzalo con el Pool por importe, nombre o comentario.
-- Las cifras del Pool son de la última copia (campo copia_del_pool). Si esa copia tiene más de 3 horas, avisá al principio de la respuesta que los datos del Pool están desactualizados (decí de cuándo son) y apoyate en creditos_gnb para lo que entró.
+- Para "cuánto entró", "cuánto salió", "cuánto se cobró" o el reporte del día, la fuente es movimientos_gnb: usá sus totales (no sumes vos) y, si te piden detalle, listá cada movimiento con hora, importe y descripción (de quién / a quién y el comentario o concepto). En el reporte del día mostrá: entradas (total y cantidad), salidas (total y cantidad, con su concepto) y neto. El Pool dice qué avisos están marcados como pagados, que no siempre coincide con lo que entró ese día al banco: si hay diferencias, mostralas.
+- "Confirmada" en el Pool = pagado. Para saber si entró plata a GNB, usá movimientos_gnb y cruzalo con el Pool por importe, nombre o comentario.
+- Las cifras del Pool son de la última copia (campo copia_del_pool). Si esa copia tiene más de 3 horas, avisá al principio de la respuesta que los datos del Pool están desactualizados (decí de cuándo son) y apoyate en movimientos_gnb para lo que entró.
 - Respondé corto y claro, como para una gerente: primero el número o la respuesta, después 2 a 6 líneas de detalle si suma (cliente y monto). Montos como "Gs. 150.000". Trato de usted, cordial.
 - Formato de WhatsApp: negrita con *un asterisco*, sin tablas ni títulos con #.
 - Solo informás: no confirmás pagos, no cambiás nada ni le escribís a clientes.${cierre}`

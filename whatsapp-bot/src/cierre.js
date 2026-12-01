@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { poolCompleto, estados } from './pool.js'
 import { texto as fechaTexto } from './fechas.js'
-import { creditosGnb } from './gnb.js'
+import { movimientosGnb } from './gnb.js'
 
 const HORA = process.env.CIERRE_HORA || '18:30'
 const DESTINOS = (process.env.CIERRE_DESTINOS || process.env.ALERTAS_DESTINOS || '').split(',').map((s) => s.replace(/\D/g, '')).filter(Boolean)
@@ -56,7 +56,11 @@ export function armarCierre(pool, hoy = hoyPY(), gnb = null) {
   const copia = pool.actualizado ? new Date(pool.actualizado).toLocaleTimeString('es-PY', { timeZone: 'America/Asuncion', hour: '2-digit', minute: '2-digit' }) : '?'
 
   const L = [`📊 *CIERRE DEL DÍA* · ${fechaTexto(isoAFecha(hoy))}`, '']
-  if (gnb) L.push(`🏦 *Entró por GNB hoy: ${gs(gnb.total)}* (${gnb.cantidad} ${gnb.cantidad === 1 ? 'transferencia' : 'transferencias'})`)
+  if (gnb) {
+    L.push(`🏦 *GNB hoy*`, `   ⬇️ Entró: *${gs(gnb.entradas.total)}* (${gnb.entradas.cantidad})`, `   ⬆️ Salió: *${gs(gnb.salidas.total)}* (${gnb.salidas.cantidad})`)
+    for (const x of gnb.salidas.detalle.slice(0, 8)) L.push(`      · ${gs(x.importe)} a ${x.a || '?'}${x.concepto ? ' — ' + x.concepto : ''}`)
+    L.push(`   = Neto: ${gs(gnb.neto)}`, '')
+  }
   L.push(`💰 Avisos marcados como pagados hoy en el Pool: ${gs(total)} (${pagados.length} ${pagados.length === 1 ? 'aviso' : 'avisos'})`)
   for (const g of ['Asambleas', 'Marcas', 'Sociedades y estatutos', 'Otros avisos']) if (porGrupo[g]) L.push(`   · ${g}: ${porGrupo[g].n} — ${gs(porGrupo[g].gs)}`)
   L.push('', `📨 Pedidos nuevos hoy: ${nuevos}`, `⏳ Presupuestados sin pagar: ${pend.length}${pendGs ? ' — ' + gs(pendGs) : ''}`, `💳 Pagos para verificar: ${verificar}`)
@@ -80,7 +84,7 @@ export function iniciarCierre(sock) {
       const pool = poolCompleto()
       if (!pool || !sockActual) return // todavía no se leyó el Pool: se reintenta en el próximo minuto
       let gnb = null
-      try { gnb = await creditosGnb(hoy, hoy) } catch (e) { console.error('📊 Cierre (GNB):', e.message) }
+      try { gnb = await movimientosGnb(hoy, hoy) } catch (e) { console.error('📊 Cierre (GNB):', e.message) }
       const texto = armarCierre(pool, hoy, gnb)
       writeFileSync(DATA, JSON.stringify({ dia: hoy, texto }))
       for (const n of DESTINOS) await sockActual.sendMessage(`${n}@s.whatsapp.net`, { text: texto })

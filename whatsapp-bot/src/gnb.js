@@ -19,7 +19,7 @@ function cuerpo(payload) {
 }
 const campo = (t, etiquetas) => {
   for (const e of etiquetas) {
-    const m = t.match(new RegExp(e + '\\s*:\\s*(.+?)(?=\\s+(?:N° Comprobante|Nro\\. de Comprobante|Referencia|Fecha y [Hh]ora|Enviado por|Entidad Pagadora|N° Cuenta Pagador|Importe|Cuenta [Cc]r[eé]dito|Cuenta D[eé]bito|Denominaci[oó]n cr[eé]dito|Comentario|Nombre del Ordenante|Nombre del Destinatario|Moneda|Tipo|Concepto)\\s*:|\\s+Seguinos|\\s+©|$)'))
+    const m = t.match(new RegExp(e + '\\s*:\\s*(.+?)(?=\\s+(?:N° Comprobante|Nro\\. de Comprobante|Referencia|Fecha y [Hh]ora|Enviado por|Entidad Pagadora|N° Cuenta Pagador|Importe|Cuenta [Cc]r[eé]dito|Cuenta D[eé]bito|Denominaci[oó]n cr[eé]dito|Comentario|Nombre del Ordenante|Nombre del Destinatario|Moneda|Tipo|Concepto|Ordenante|Cuenta|Entidad Beneficiaria|Cliente Beneficiario|N° Cuenta Beneficiario)\\s*:|\\s+Seguinos|\\s+La acreditaci|\\s+©|$)'))
     if (m) return m[1].trim()
   }
   return ''
@@ -32,35 +32,45 @@ const fechaIso = (s, respaldo) => {
 }
 const sumarDias = (iso, n) => new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 86400_000).toISOString().slice(0, 10)
 
-// desde / hasta: aaaa-mm-dd (incluidos), hora de Asunción
-export async function creditosGnb(desde, hasta = desde) {
+// desde / hasta: aaaa-mm-dd (incluidos), hora de Asunción.
+// Devuelve lo que ENTRÓ (créditos) y lo que SALIÓ (transferencias enviadas) de la cuenta GNB, con totales.
+export async function movimientosGnb(desde, hasta = desde) {
   const q = `from:bancognb.com.py after:${sumarDias(desde, -1).replaceAll('-', '/')} before:${sumarDias(hasta, 2).replaceAll('-', '/')}`
-  const out = []
+  const entradas = [], salidas = []
   let pageToken = ''
   do {
     const lista = await gmail(`messages?q=${encodeURIComponent(q)}&maxResults=100${pageToken ? '&pageToken=' + pageToken : ''}`)
     for (const { id } of lista.messages || []) {
       const m = await gmail(`messages/${id}?format=full`)
       const asunto = m.payload.headers?.find((h) => h.name === 'Subject')?.value || ''
-      if (/enviad|d[eé]bito|pago de servicio/i.test(asunto)) continue // salidas
-      if (!/recibid|SPI|cr[eé]dito|dep[oó]sito/i.test(asunto)) continue
+      const sale = /enviad|d[eé]bito/i.test(asunto)
+      if (!sale && !/recibid|SPI|cr[eé]dito|dep[oó]sito/i.test(asunto)) continue
       const t = cuerpo(m.payload)
-      const imp = campo(t, ['Importe', 'Monto'])
-      const importe = Number(imp.replace(/[^\d]/g, '')) || 0
+      const importe = Number(campo(t, ['Importe', 'Monto']).replace(/[^\d]/g, '')) || 0
       if (!importe) continue
       const respaldo = new Date(Number(m.internalDate)).toLocaleDateString('en-CA', { timeZone: 'America/Asuncion' })
       const { fecha, hora } = fechaIso(campo(t, ['Fecha y hora', 'Fecha y Hora']), respaldo)
       if (fecha < desde || fecha > hasta) continue
-      out.push({
-        fecha, hora, importe,
-        remitente: campo(t, ['Enviado por', 'Nombre del Ordenante']).replace(/\s+/g, ' '),
-        banco: campo(t, ['Entidad Pagadora']) || (/TERCEROS/i.test(asunto) ? 'GNB (entre cuentas)' : ''),
-        comentario: campo(t, ['Comentario', 'Concepto']),
-        comprobante: campo(t, ['N° Comprobante', 'Nro\\. de Comprobante']),
-      })
+      const comprobante = campo(t, ['N° Comprobante', 'Nro\\. de Comprobante'])
+      if (sale) {
+        salidas.push({ fecha, hora, importe, a: campo(t, ['Cliente Beneficiario']).replace(/\s+/g, ' '),
+          banco: campo(t, ['Entidad Beneficiaria']).replace(/\s+/g, ' '), concepto: campo(t, ['Concepto']), comprobante })
+      } else {
+        entradas.push({ fecha, hora, importe, de: campo(t, ['Enviado por', 'Nombre del Ordenante']).replace(/\s+/g, ' '),
+          banco: campo(t, ['Entidad Pagadora']) || (/TERCEROS/i.test(asunto) ? 'GNB (entre cuentas)' : ''),
+          comentario: campo(t, ['Comentario', 'Concepto']), comprobante })
+      }
     }
     pageToken = lista.nextPageToken || ''
   } while (pageToken)
-  out.sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))
-  return { desde, hasta, cantidad: out.length, total: out.reduce((s, c) => s + c.importe, 0), creditos: out }
+  const ord = (a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)
+  const resumen = (l) => ({ cantidad: l.length, total: l.reduce((s, c) => s + c.importe, 0), detalle: l.sort(ord) })
+  const e = resumen(entradas), sa = resumen(salidas)
+  return { desde, hasta, entradas: e, salidas: sa, neto: e.total - sa.total }
+}
+
+// Compatibilidad: solo lo que entró
+export async function creditosGnb(desde, hasta = desde) {
+  const r = await movimientosGnb(desde, hasta)
+  return { desde, hasta, cantidad: r.entradas.cantidad, total: r.entradas.total, creditos: r.entradas.detalle }
 }

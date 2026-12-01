@@ -209,7 +209,7 @@ def primera_edicion_posible(ahora: datetime, cfg: dict) -> date:
             d += timedelta(days=1)
     if cfg.get("lugar_desde"):
         d = max(d, date.fromisoformat(cfg["lugar_desde"]))
-    while not hay_edicion(d, cfg):
+    while not hay_edicion(d, cfg) or d.weekday() in cfg.get("dias_sin_inicio", [6]):
         d += timedelta(days=1)
     return d
 

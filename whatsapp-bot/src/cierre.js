@@ -66,7 +66,7 @@ export function iniciarCierre(sock) {
   sockActual = sock
   if (iniciado) return
   iniciado = true
-  if (!DESTINOS.length) return
+  if (!DESTINOS.length || process.env.CIERRE_ACTIVO === '0') return // CIERRE_ACTIVO=0 apaga el cierre del día
   setInterval(async () => {
     try {
       const hoy = hoyPY()

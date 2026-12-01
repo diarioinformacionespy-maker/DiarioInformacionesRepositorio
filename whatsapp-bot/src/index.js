@@ -20,6 +20,16 @@ const logger = pino({ level: process.env.LOG_LEVEL || 'warn' })
 
 let reintentos = 0
 
+// Vigilante: si la conexión con WhatsApp queda caída o colgada más de 4 minutos (pasó una noche entera
+// después de varios errores 503), el proceso se reinicia solo con PM2 y vuelve a conectar desde cero.
+let conectado = false, desde = Date.now()
+setInterval(() => {
+  if (!conectado && Date.now() - desde > 4 * 60_000) {
+    console.error('⏱️  Sin conexión con WhatsApp hace más de 4 minutos: reinicio el bot.')
+    process.exit(1)
+  }
+}, 30_000)
+
 async function iniciar() {
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR)
   const { version } = await fetchLatestBaileysVersion()
@@ -56,6 +66,7 @@ async function iniciar() {
 
     if (connection === 'open') {
       reintentos = 0
+      conectado = true
       console.log(`✅ Conectado como ${sock.user?.id}`)
       setTimeout(() => crearEtiquetas(sock), 10000) // cuando terminó de sincronizar
       iniciarPool()
@@ -64,6 +75,8 @@ async function iniciar() {
     }
 
     if (connection === 'close') {
+      if (conectado) desde = Date.now()
+      conectado = false
       const code = lastDisconnect?.error?.output?.statusCode
       if (code === DisconnectReason.loggedOut) {
         console.error('❌ Sesión cerrada desde el celular. Borro la sesión; reiniciá para vincular de nuevo.')
@@ -77,8 +90,12 @@ async function iniciar() {
   })
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify') return
-    for (const msg of messages) {
+    // 'notify' = mensaje nuevo. 'append' = mensajes que llegaron mientras el bot estaba desconectado:
+    // se atienden solo los de las últimas 2 horas (los más viejos son historial y no se contestan).
+    const lista = type === 'notify' ? messages
+      : type === 'append' ? messages.filter((m) => !m.key?.fromMe && Date.now() / 1000 - Number(m.messageTimestamp || 0) < 2 * 3600)
+      : []
+    for (const msg of lista) {
       try {
         await manejarMensaje(sock, msg)
       } catch (e) {

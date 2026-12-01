@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import Anthropic from '@anthropic-ai/sdk'
 import { poolCompleto, estados } from './pool.js'
-import { gmail } from './gmail.js'
+import { creditosGnb } from './gnb.js'
 import { fechaPago } from './cierre.js'
 
 const NUMEROS = (process.env.GERENCIA_NUMEROS || '').split(',').map((s) => s.replace(/\D/g, '')).filter(Boolean)
@@ -41,7 +41,7 @@ const HERRAMIENTAS = [
   },
   {
     name: 'creditos_gnb',
-    description: 'Avisos de crédito (transferencias recibidas) del Banco GNB que llegaron al correo del diario, entre dos fechas. Cada uno trae fecha y hora, importe, quién envió, banco de origen, comentario y comprobante. Es la fuente para saber qué plata entró a la cuenta GNB. No incluye la cuenta Sudameris de Luzana ni depósitos en efectivo.',
+    description: 'Plata que ENTRÓ a la cuenta GNB del diario, leída de los avisos del banco en el correo, entre dos fechas. Devuelve el TOTAL ya sumado, la cantidad y cada crédito (fecha, hora, importe, quién envió, banco de origen, comentario y comprobante). Las transferencias que salen de la cuenta no se cuentan. Es la fuente para saber qué plata entró a la cuenta GNB. No incluye la cuenta Sudameris de Luzana ni depósitos en efectivo.',
     input_schema: {
       type: 'object',
       properties: {
@@ -80,41 +80,11 @@ function consultarPool(f) {
   return { copia_del_pool: pool.actualizado, cantidad: av.length, avisos: av.slice(0, 150) }
 }
 
-const sinHtml = (h) => h.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&oacute;/g, 'ó').replace(/&aacute;/g, 'á').replace(/&eacute;/g, 'é').replace(/&iacute;/g, 'í').replace(/&uacute;/g, 'ú').replace(/&ntilde;/g, 'ñ').replace(/&copy;/g, '').replace(/\s+/g, ' ')
-function cuerpo(payload) {
-  const partes = [payload]; let html = '', txt = ''
-  while (partes.length) {
-    const p = partes.shift()
-    if (p.parts) partes.push(...p.parts)
-    const d = p.body?.data ? Buffer.from(p.body.data, 'base64url').toString('utf8') : ''
-    if (p.mimeType === 'text/html') html += d; else if (p.mimeType === 'text/plain') txt += d
-  }
-  return sinHtml(html || txt)
-}
-
-async function creditosGnb({ desde, hasta }) {
-  const sig = new Date(new Date(hasta + 'T00:00:00Z').getTime() + 86400_000).toISOString().slice(0, 10)
-  const q = `from:bancognb.com.py after:${desde.replaceAll('-', '/')} before:${sig.replaceAll('-', '/')}`
-  const lista = await gmail(`messages?q=${encodeURIComponent(q)}&maxResults=100`)
-  const out = []
-  for (const { id } of lista.messages || []) {
-    const m = await gmail(`messages/${id}?format=full`)
-    let t = cuerpo(m.payload)
-    const i = t.search(/N° Comprobante|Fecha y Hora|Nro\. de Comprobante/i)
-    if (i > 0) t = t.slice(i)
-    t = t.replace(/Seguinos en[\s\S]*$/i, '').trim().slice(0, 600)
-    const asunto = m.payload.headers?.find((h) => h.name === 'Subject')?.value
-    if (!/recib|cr[eé]dito|transferencia|dep[oó]sito/i.test(asunto + ' ' + t)) continue
-    out.push({ asunto, detalle: t })
-  }
-  return { desde, hasta, cantidad: out.length, creditos: out }
-}
-
 async function ejecutar(nombre, input) {
   try {
     if (nombre === 'consultar_pool') return consultarPool(input || {})
     if (nombre === 'pagos_sin_asignar') { const p = poolCompleto(); return p ? Object.entries(p.pagos_sin_asignar || {}).map(([id, x]) => ({ id, ...x })) : { error: 'Sin copia del Pool' } }
-    if (nombre === 'creditos_gnb') return await creditosGnb(input)
+    if (nombre === 'creditos_gnb') return await creditosGnb(input.desde, input.hasta)
     if (nombre === 'estado_dias') { const p = poolCompleto(); return p ? estados(p) : { error: 'Sin copia del Pool' } }
     return { error: 'herramienta desconocida' }
   } catch (e) { return { error: e.message.slice(0, 200) } }
@@ -128,6 +98,7 @@ Ahora es ${ahoraPY()} (hora de Asunción). Hoy es ${hoyPY()}.
 
 CÓMO TRABAJÁS
 - Usá las herramientas para buscar los datos; nunca inventes cifras. Si un dato no está en las herramientas (por ejemplo la cuenta Sudameris o depósitos en efectivo), decilo claro.
+- Para "cuánto entró", "cuánto se cobró" o el reporte del día, la fuente es creditos_gnb (usá su total, no sumes vos). El Pool dice qué avisos están marcados como pagados, que no siempre coincide con lo que entró ese día al banco: si hay diferencias, mostralas.
 - "Confirmada" en el Pool = pagado. Para saber si entró plata a GNB, usá creditos_gnb y cruzalo con el Pool por importe, nombre o comentario.
 - Las cifras del Pool son de la última copia (decí de qué hora es si importa).
 - Respondé corto y claro, como para una gerente: primero el número o la respuesta, después 2 a 6 líneas de detalle si suma (cliente y monto). Montos como "Gs. 150.000". Trato de usted, cordial.

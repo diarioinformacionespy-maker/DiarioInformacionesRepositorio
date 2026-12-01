@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { poolCompleto, estados } from './pool.js'
 import { texto as fechaTexto } from './fechas.js'
+import { creditosGnb } from './gnb.js'
 
 const HORA = process.env.CIERRE_HORA || '18:30'
 const DESTINOS = (process.env.CIERRE_DESTINOS || process.env.ALERTAS_DESTINOS || '').split(',').map((s) => s.replace(/\D/g, '')).filter(Boolean)
@@ -35,7 +36,7 @@ const grupo = (t = '') => {
   return 'Otros avisos'
 }
 
-export function armarCierre(pool, hoy = hoyPY()) {
+export function armarCierre(pool, hoy = hoyPY(), gnb = null) {
   const anio = hoy.slice(0, 4)
   const avisos = Object.values(pool.avisos || {}).filter((a) => a.estado !== 'liberada')
   const pagados = avisos.filter((a) => (a.estado === 'confirmada' || /pagad/.test(a.estado || '')) && !a.estudio && fechaPago(a, anio) === hoy)
@@ -54,7 +55,9 @@ export function armarCierre(pool, hoy = hoyPY()) {
   const ESTADO = { cerrado: '🔒 edición cerrada', lleno: '🔴 lleno', casi: '🟠 casi lleno', abierto: '🟢 abierto' }
   const copia = pool.actualizado ? new Date(pool.actualizado).toLocaleTimeString('es-PY', { timeZone: 'America/Asuncion', hour: '2-digit', minute: '2-digit' }) : '?'
 
-  const L = [`📊 *CIERRE DEL DÍA* · ${fechaTexto(isoAFecha(hoy))}`, '', `💰 *Cobrado hoy: ${gs(total)}* (${pagados.length} ${pagados.length === 1 ? 'aviso' : 'avisos'})`]
+  const L = [`📊 *CIERRE DEL DÍA* · ${fechaTexto(isoAFecha(hoy))}`, '']
+  if (gnb) L.push(`🏦 *Entró por GNB hoy: ${gs(gnb.total)}* (${gnb.cantidad} ${gnb.cantidad === 1 ? 'transferencia' : 'transferencias'})`)
+  L.push(`💰 Avisos marcados como pagados hoy en el Pool: ${gs(total)} (${pagados.length} ${pagados.length === 1 ? 'aviso' : 'avisos'})`)
   for (const g of ['Asambleas', 'Marcas', 'Sociedades y estatutos', 'Otros avisos']) if (porGrupo[g]) L.push(`   · ${g}: ${porGrupo[g].n} — ${gs(porGrupo[g].gs)}`)
   L.push('', `📨 Pedidos nuevos hoy: ${nuevos}`, `⏳ Presupuestados sin pagar: ${pend.length}${pendGs ? ' — ' + gs(pendGs) : ''}`, `💳 Pagos para verificar: ${verificar}`)
   L.push(`📅 Mañana (${fechaTexto(isoAFecha(manana))}): ${ESTADO[est] || '—'} · salen ${salenManana} avisos`)
@@ -76,7 +79,9 @@ export function iniciarCierre(sock) {
       if (enviado === hoy) return
       const pool = poolCompleto()
       if (!pool || !sockActual) return // todavía no se leyó el Pool: se reintenta en el próximo minuto
-      const texto = armarCierre(pool, hoy)
+      let gnb = null
+      try { gnb = await creditosGnb(hoy, hoy) } catch (e) { console.error('📊 Cierre (GNB):', e.message) }
+      const texto = armarCierre(pool, hoy, gnb)
       writeFileSync(DATA, JSON.stringify({ dia: hoy, texto }))
       for (const n of DESTINOS) await sockActual.sendMessage(`${n}@s.whatsapp.net`, { text: texto })
       console.log(`📊 cierre del día enviado a ${DESTINOS.join(', ')}`)

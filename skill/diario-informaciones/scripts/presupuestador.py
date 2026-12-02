@@ -98,18 +98,72 @@ def detectar_entidad(texto: str, t: str) -> str | None:
 
 
 def contar_temas(texto: str) -> list[int]:
-    """Cuenta los puntos del orden del dia. Devuelve una lista: una cantidad por asamblea."""
+    """Cuenta los puntos del orden del dia. Devuelve una lista: una cantidad por asamblea.
+    Si los puntos vienen numerados/con viñeta se cuentan así; si no (la numeración automática de
+    Word se pierde al extraer el texto), cada línea no vacía hasta el primer marcador de corte
+    (nota, firma, lugar y fecha, datos del cliente) es un tema (Eddy 02/12/2026)."""
     norm = normalizar(texto)
     partes = re.split(r"orden\s+del\s+dia", norm)
     if len(partes) < 2:
         return []
     resultado = []
-    item = re.compile(r"^\s*(\d{1,2}|[a-z]|[ivx]{1,4})\s*[\)\.\-–°º]\s*\S", re.M)
-    for seg in partes[1:]:
+    item = re.compile(r"^\s*(\d{1,2}|[a-z]|[ivx]{1,4})\s*[\)\.\-–°º]\s*\S|^\s*[-•*]\s*\S", re.M)
+    sin_numerar = temas_sin_numerar(texto)
+    for k, seg in enumerate(partes[1:]):
         # cortar donde empieza otra convocatoria / firma
         seg = re.split(r"\n\s*(asamblea\s+general|el directorio|la comision|nota:|obs)", seg)[0]
-        resultado.append(len(item.findall(seg)))
+        n = len(item.findall(seg))
+        if n == 0 and k < len(sin_numerar):
+            n = len(sin_numerar[k])
+        resultado.append(n)
     return resultado
+
+
+def _es_corte_agenda(linea: str) -> bool:
+    """True si la línea ya no es un tema del orden del día (nota, firma, lugar y fecha, pie del cliente)."""
+    n = normalizar(linea).strip(" .-:")
+    return bool(_RE_INICIO_NOTA.match(normalizar(linea)) or es_pie_no_cobrable(linea) or _RE_CARGO.match(n)
+                or _RE_PIE_CLIENTE.match(normalizar(linea)) or re.match(r"(el|la) (consejo|comision|directorio)\b", n)
+                or re.search(r"orden\s+del\s+dia", n))
+
+
+def _cortar_pie_cliente(lineas: list[str]) -> list[str]:
+    """Corta el bloque de datos del cliente (DATOS DE LA EMPRESA, RUC:, CONTADOR:, 'GRAU SA / Ruc ...')."""
+    for i, l in enumerate(lineas):
+        if _RE_PIE_CLIENTE.match(normalizar(l)):
+            if i > 0 and len(lineas[i - 1]) < 50 and (lineas[i - 1].isupper() or re.search(
+                    r"\b(s\.?a\.?|s\.?r\.?l\.?|saeca|s\.a\.e\.c\.a\.?)$", normalizar(lineas[i - 1]))):
+                return lineas[:i - 1]
+            return lineas[:i]
+    return lineas
+
+
+def agenda_sin_numerar(lineas_tras_encabezado: list[str]) -> tuple[list[str], list[str]]:
+    """(temas, resto): líneas no vacías hasta el primer corte; resto = lo que sigue."""
+    lineas = _cortar_pie_cliente([l.strip() for l in lineas_tras_encabezado if l.strip()])
+    for i, l in enumerate(lineas):
+        if _es_corte_agenda(l):
+            return lineas[:i], lineas[i:]
+    return lineas, []
+
+
+def temas_sin_numerar(texto: str) -> list[list[str]]:
+    """Por cada encabezado 'ORDEN DEL DÍA', los temas sin numerar (ver agenda_sin_numerar)."""
+    lineas = texto.splitlines()
+    idx = [i for i, l in enumerate(lineas) if re.search(r"orden\s+del\s+dia", normalizar(l))]
+    return [agenda_sin_numerar(lineas[i + 1:])[0] for i in idx]
+
+
+def agenda_dudosa(texto: str) -> bool:
+    """True si hubo que contar temas sin numerar y el resultado es dudoso (0, más de 15, o un 'tema' > 400 car.)."""
+    sn = temas_sin_numerar(texto)
+    num = re.compile(r"^\s*(\d{1,2}|[a-z]|[ivx]{1,4})\s*[\)\.\-–°º]\s*\S|^\s*[-•*]\s*\S")
+    for temas in sn:
+        if temas and all(num.match(normalizar(t)) for t in temas):
+            continue  # vienen numerados: no es el caso sin numerar
+        if not temas or len(temas) > 15 or any(len(t) > 400 for t in temas):
+            return True
+    return False
 
 
 def contar_asambleas(t: str) -> int:
@@ -144,7 +198,8 @@ def tiene_lugar(t: str) -> bool:
 
 
 def dias_pedidos(t: str) -> int | None:
-    m = re.search(r"\b(\d{1,2}|" + "|".join(NUMEROS) + r")\s*\(?\d*\)?\s*(dias|publicaciones|veces)\b", t)
+    m = re.search(r"\b(\d{1,2}|" + "|".join(NUMEROS) + r")\s*\(?\d*\)?\s*(dias|publicaciones|veces)\b"
+                  r"(?!\s+(habiles|habil|corridos|corrido|de\s+anticipacion|antes|previos|de\s+antelacion|calendario))", t)
     if not m:
         return None
     v = m.group(1)
@@ -199,7 +254,7 @@ _RE_INICIO_NOTA = re.compile(
     r"^(nota|notas|obs|observacion|observaciones|se recuerda|se comunica|se informa|se hace saber|"
     r"se pone en conocimiento|se pone a conocimiento|se solicita|recordatorio|importante|atencion|"
     r"asimismo|a los efectos|para asistir|los senores accionistas|los accionistas)\b")
-_RE_DATOS_CLIENTE = re.compile(r"^(datos de la empresa|datos del cliente|datos de facturacion|razon social\s*:|ruc\s*:)")
+_RE_PIE_CLIENTE = re.compile(r"^(datos de la empresa|datos del cliente|datos de facturacion|razon social\s*:|ruc\s*[:\d]|ruc\s+\d|contador\s*:)")
 _RE_CARGO = re.compile(r"^(firmado|presidente|vicepresidente|secretari[oa]|director|directora|sindico|sindica|"
                        r"gerente|apoderad[oa]|representante legal|administrador|administradora)\b")
 _RE_ITEM_NUM = re.compile(r"^\s*(\d{1,2}|[a-z]|[ivx]{1,4})\s*[\)\.\-–°º]\s*\S", re.I)
@@ -212,10 +267,7 @@ def extraer_nota_asamblea(texto: str) -> tuple[str, bool]:
     confiable=False cuando el límite de la nota es una conjetura (revisar a mano)."""
     lineas = [l.strip() for l in texto.splitlines() if l.strip()]
     # 1) cortar el bloque de datos del cliente (facturación), no es parte del aviso
-    for i, l in enumerate(lineas):
-        if _RE_DATOS_CLIENTE.match(normalizar(l)):
-            lineas = lineas[:i]
-            break
+    lineas = _cortar_pie_cliente(lineas)
     # 2) ubicar el último "orden del día"
     idx_orden = None
     for i, l in enumerate(lineas):
@@ -231,8 +283,10 @@ def extraer_nota_asamblea(texto: str) -> tuple[str, bool]:
         # sin marcador: lo que queda después del último ítem numerado, sin firmas
         ult = max((i for i, l in enumerate(resto) if _RE_ITEM_NUM.match(l)), default=None)
         if ult is None:
-            return "", False  # ítems sin numerar y sin marcador: no se puede delimitar
-        inicio = ult + 1
+            # ítems sin numerar: la agenda llega hasta el primer corte; lo que sigue (sin firmas) es la nota
+            inicio = len(agenda_sin_numerar(resto)[0])
+        else:
+            inicio = ult + 1
         confiable = False
     # 4) quitar firma, lugar/fecha y cargos; lo que queda es la nota
     nota, tras_firma = [], False
@@ -381,7 +435,13 @@ def presupuestar(texto: str, *, dias: int | None = None, fecha_asamblea: date | 
     ahora = ahora or datetime.now()
     t = normalizar(texto)
     r = Resultado(tipo=detectar_tipo(t))
-    dias_txt = dias if dias is not None else dias_pedidos(t)
+    if dias is not None:
+        dias_txt = dias
+    elif r.tipo == "asamblea":
+        # Solo el pedido del cliente: nunca la nota ni el cuerpo desde el ORDEN DEL DÍA (ej. "tres (3) días hábiles")
+        dias_txt = dias_pedidos(re.split(r"orden\s+del\s+dia", t)[0])
+    else:
+        dias_txt = dias_pedidos(t)
 
     if r.tipo == "asamblea":
         _asamblea(r, texto, t, dias_txt, fecha_asamblea, ahora, tar, cfg)
@@ -510,6 +570,8 @@ def _asamblea(r, texto, t, dias_txt, fecha_asamblea, ahora, tar, cfg):
     elif not confiable and len(temas) <= 1:
         r.advertencias.append("No se pudo ubicar la nota final del aviso: verificar a mano si hay nota "
                               "(adicional por líneas).")
+    if agenda_dudosa(texto):
+        r.advertencias.append("temas sin numerar: verificar a mano")
     if len(temas) > 1:
         r.advertencias.append("Hay más de una asamblea en el texto: la nota se contó sobre todo el texto, "
                               "verificar la nota de cada una.")

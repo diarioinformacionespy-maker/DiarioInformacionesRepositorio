@@ -54,6 +54,13 @@ def pres(texto, dias=5):
     return p.presupuestar(texto, dias=dias, ahora=AHORA)
 
 
+FIX = Path(__file__).resolve().parent / 'fixtures'
+
+
+def leer(nombre):
+    return (FIX / nombre).read_text(encoding='utf-8')
+
+
 def test_rj_electrica_nota_corta_ignora_datos_de_la_empresa():
     r = pres(RJ)
     assert r.nota_lineas == 2 and r.nota_adicional == 0
@@ -126,3 +133,47 @@ def test_limite_incierto_levanta_advertencia():
 def test_sin_nota_no_cobra_adicional():
     r = pres(convocatoria(5, "", "EL DIRECTORIO"))
     assert r.nota_lineas is None and r.total == 150000 and not r.nota_verificar
+
+
+# --- temas sin numerar (Word pierde la numeración automática) ---------------
+
+def test_rj_crudo_sin_numerar_5_temas_nota_2_lineas():
+    texto = leer("rj_electrica.txt")
+    assert p.contar_temas(texto) == [5]
+    r = p.presupuestar(texto, dias=5, ahora=AHORA)
+    assert r.nota_lineas == 2 and r.total == 150000
+
+
+def test_grau_crudo_5_temas_sin_nota_pie_no_cuenta():
+    texto = leer("grau.txt")
+    assert p.contar_temas(texto) == [5]
+    r = p.presupuestar(texto, dias=5, ahora=AHORA)
+    assert r.nota_lineas is None and r.total == 150000
+    assert not r.nota_verificar
+
+
+def test_temas_sin_numerar_dudosos_advierte():
+    texto = convocatoria(0, "").replace("ORDEN DEL DÍA\n", "ORDEN DEL DÍA\n" + "Tema suelto.\n" * 16)
+    assert p.agenda_dudosa(texto)
+    assert "temas sin numerar: verificar a mano" in pres(texto).advertencias
+
+
+# --- regresión: "tres (3) días hábiles" de la nota NO son días de publicación --------
+
+def test_confipar_dias_hábiles_de_la_nota_no_son_dias_de_publicacion():
+    texto = convocatoria(5, NOTA_CONFIPAR)
+    assert p.dias_pedidos(p.normalizar(NOTA_CONFIPAR)) is None
+    r = p.presupuestar(texto, ahora=AHORA)  # sin forzar dias
+    assert r.dias == 5 and r.nota_lineas == 10 and r.total == 180000
+
+
+def test_dias_pedidos_sigue_leyendo_pedido_real():
+    assert p.dias_pedidos("publicar por 3 dias") == 3
+    assert p.dias_pedidos("tres (3) dias habiles antes") is None
+
+
+def test_yvytu_like_sin_numerar_nota_tras_directorio_y_dias_habiles():
+    texto = leer("yvytu_like_nota_tras_directorio.txt")
+    assert p.contar_temas(texto) == [4]
+    r = p.presupuestar(texto, ahora=AHORA)
+    assert r.dias == 5 and r.nota_lineas == 4 and r.nota_adicional == 10000 and r.total == 160000

@@ -192,6 +192,93 @@ def es_pie_no_cobrable(linea: str) -> bool:
 
 
 # --------------------------------------------------------------------------- #
+# Nota final de las asambleas (Eddy 02/12/2026, casos YVYTU RAPE / CONFIPAR)
+# --------------------------------------------------------------------------- #
+
+_RE_INICIO_NOTA = re.compile(
+    r"^(nota|notas|obs|observacion|observaciones|se recuerda|se comunica|se informa|se hace saber|"
+    r"se pone en conocimiento|se pone a conocimiento|se solicita|recordatorio|importante|atencion|"
+    r"asimismo|a los efectos|para asistir|los senores accionistas|los accionistas)\b")
+_RE_DATOS_CLIENTE = re.compile(r"^(datos de la empresa|datos del cliente|datos de facturacion|razon social\s*:|ruc\s*:)")
+_RE_CARGO = re.compile(r"^(firmado|presidente|vicepresidente|secretari[oa]|director|directora|sindico|sindica|"
+                       r"gerente|apoderad[oa]|representante legal|administrador|administradora)\b")
+_RE_ITEM_NUM = re.compile(r"^\s*(\d{1,2}|[a-z]|[ivx]{1,4})\s*[\)\.\-–°º]\s*\S", re.I)
+
+
+def extraer_nota_asamblea(texto: str) -> tuple[str, bool]:
+    """Devuelve (texto_de_la_nota, confiable). La nota es lo que sigue al orden del día
+    (Se recuerda…, Nota:, Observación…), incluso si está después de 'EL DIRECTORIO'.
+    NO incluye firma, lugar y fecha, cargos ni el bloque 'DATOS DE LA EMPRESA'.
+    confiable=False cuando el límite de la nota es una conjetura (revisar a mano)."""
+    lineas = [l.strip() for l in texto.splitlines() if l.strip()]
+    # 1) cortar el bloque de datos del cliente (facturación), no es parte del aviso
+    for i, l in enumerate(lineas):
+        if _RE_DATOS_CLIENTE.match(normalizar(l)):
+            lineas = lineas[:i]
+            break
+    # 2) ubicar el último "orden del día"
+    idx_orden = None
+    for i, l in enumerate(lineas):
+        if re.search(r"orden\s+del\s+dia", normalizar(l)):
+            idx_orden = i
+    if idx_orden is None:
+        return "", False
+    resto = lineas[idx_orden + 1:]
+    # 3) inicio de la nota: primer párrafo con marcador
+    inicio = next((i for i, l in enumerate(resto) if _RE_INICIO_NOTA.match(normalizar(l))), None)
+    confiable = True
+    if inicio is None:
+        # sin marcador: lo que queda después del último ítem numerado, sin firmas
+        ult = max((i for i, l in enumerate(resto) if _RE_ITEM_NUM.match(l)), default=None)
+        if ult is None:
+            return "", False  # ítems sin numerar y sin marcador: no se puede delimitar
+        inicio = ult + 1
+        confiable = False
+    # 4) quitar firma, lugar/fecha y cargos; lo que queda es la nota
+    nota, tras_firma = [], False
+    for l in resto[inicio:]:
+        n = normalizar(l).strip(" .-:")
+        if es_pie_no_cobrable(l):
+            tras_firma = True
+            continue
+        if _RE_CARGO.match(n):
+            tras_firma = True
+            continue
+        if tras_firma and len(l) < 60 and not _RE_INICIO_NOTA.match(normalizar(l)):
+            continue  # nombre del firmante u otra línea corta de la firma
+        nota.append(l)
+    texto_nota = " ".join(nota)
+    if not confiable and not texto_nota:
+        confiable = True  # no hay nada después del último ítem: no hay nota
+    return texto_nota, confiable
+
+
+def adicional_nota(lineas: int, tar: dict) -> int:
+    """Adicional por líneas de la nota: >3 +10.000 · >5 +20.000 · >8 +30.000 · >11 +40.000 ·
+    luego +10.000 por cada 3 líneas más (>14 +50.000)."""
+    cfg = tar.get("asamblea_nota_adicional") or {}
+    escalones = cfg.get("escalones") or [[3, 10000], [5, 20000], [8, 30000], [11, 40000]]
+    adicional = 0
+    for limite, monto in escalones:
+        if lineas > limite:
+            adicional = monto
+    ult_lim, ult_monto = escalones[-1]
+    if lineas > ult_lim + 3:
+        adicional = ult_monto + cfg.get("extra_cada_3_lineas_sobre_11", 10000) * ((lineas - ult_lim - 1) // 3)
+    return adicional
+
+
+def calcular_nota_asamblea(texto: str, tar: dict) -> tuple[int | None, int, bool, str]:
+    """-> (lineas, adicional, confiable, texto_nota). lineas None si no hay nota."""
+    import math
+    nota, confiable = extraer_nota_asamblea(texto)
+    if not nota:
+        return None, 0, confiable, ""
+    lineas = max(1, math.ceil(len(nota) / CARACTERES_POR_LINEA))
+    return lineas, adicional_nota(lineas, tar), confiable, nota
+
+
+# --------------------------------------------------------------------------- #
 # Calendario de ediciones
 # --------------------------------------------------------------------------- #
 
@@ -266,6 +353,11 @@ class Resultado:
     preset: str = "presupuesto"
     detalle_unitario: str = ""
     monto_unitario: int | None = None
+    # Nota final de asamblea (Eddy 02/12/2026): líneas de la nota y adicional ya sumado al total
+    nota_lineas: int | None = None
+    nota_adicional: int = 0
+    nota_verificar: bool = False
+    advertencias: list = field(default_factory=list)
 
     def marcar(self, motivo: str):
         self.flag = True
@@ -403,8 +495,34 @@ def _asamblea(r, texto, t, dias_txt, fecha_asamblea, ahora, tar, cfg):
         etiqueta = f"Asamblea {i}" if len(temas) > 1 else "Asamblea"
         monto = tarifa_asamblea(n, r.dias, tar) if n else None
         r.lineas_desglose.append((f"{etiqueta}: {n or '?'} tema(s), {r.dias} días", monto))
+    # Nota final: adicional por líneas (Eddy 02/12/2026). Se suma al total y al desglose.
+    lineas_nota, adicional, confiable, _nota = calcular_nota_asamblea(texto, tar)
+    r.nota_lineas = lineas_nota
+    r.nota_adicional = adicional
+    if lineas_nota:
+        if adicional:
+            r.lineas_desglose.append((f"Nota final: {lineas_nota} líneas", adicional))
+        if lineas_nota > 14:
+            r.advertencias.append(f"Nota de {lineas_nota} líneas (más de 14): adicional extrapolado, verificar.")
+        if not confiable:
+            r.advertencias.append("No se pudo delimitar con seguridad dónde empieza la nota final: "
+                                  "contar las líneas a mano.")
+    elif not confiable and len(temas) <= 1:
+        r.advertencias.append("No se pudo ubicar la nota final del aviso: verificar a mano si hay nota "
+                              "(adicional por líneas).")
+    if len(temas) > 1:
+        r.advertencias.append("Hay más de una asamblea en el texto: la nota se contó sobre todo el texto, "
+                              "verificar la nota de cada una.")
+    if r.advertencias:
+        r.nota_verificar = True
+        for a in r.advertencias:
+            r.marcar(a)
     montos = [m for _, m in r.lineas_desglose]
-    if len(set(montos)) == 1:
+    if len(temas) <= 1:
+        base = r.lineas_desglose[0][1] if r.lineas_desglose else None
+        if base is not None:
+            r.monto_unitario = base + adicional
+    elif len(set(montos)) == 1:
         r.monto_unitario = montos[0]
     r.detalle_unitario = (f"cada una por {r.dias} días de publicación" if len(montos) > 1
                           else f"por {r.dias} días de publicación")
@@ -464,6 +582,9 @@ def informe(r: Resultado) -> str:
            f"Días          : {r.dias or '¿?'}"]
     for concepto, monto in r.lineas_desglose:
         out.append(f"  - {concepto:<45} Gs. {gs(monto)}")
+    if r.nota_lineas is not None:
+        out.append(f"Nota final    : {r.nota_lineas} líneas -> adicional Gs. {gs(r.nota_adicional)}"
+                   + ("   ⚠ VERIFICAR A MANO" if r.nota_verificar else ""))
     out.append(f"TOTAL         : Gs. {gs(r.total)}")
     if r.fecha_asamblea:
         out.append(f"Asamblea      : {fmt_fecha(r.fecha_asamblea)}")

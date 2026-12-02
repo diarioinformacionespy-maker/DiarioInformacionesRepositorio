@@ -177,3 +177,33 @@ def test_yvytu_like_sin_numerar_nota_tras_directorio_y_dias_habiles():
     assert p.contar_temas(texto) == [4]
     r = p.presupuestar(texto, ahora=AHORA)
     assert r.dias == 5 and r.nota_lineas == 4 and r.nota_adicional == 10000 and r.total == 160000
+
+
+# --- regresión 02/12/2026: RIO DE ARENA y DISTRIBUIDORA LA POLICLINICA / POLIMED --------
+
+def test_rio_de_arena_una_sola_asamblea_numeracion_con_guion():
+    texto = leer("rio_de_arena_numeracion_guion.txt")
+    assert p.contar_asambleas(texto) == 1          # 'orden del día' en la introducción no es otra convocatoria
+    assert p.contar_temas(texto) == [3]
+    r = p.presupuestar(texto, ahora=AHORA)
+    assert r.dias == 5 and r.total == 150000 and r.nota_lineas is None
+    assert len(r.lineas_desglose) == 1 and r.fecha_asamblea == "2026-12-14"
+    assert not r.advertencias   # el 'RUC:' del encabezado no es el pie de datos del cliente
+
+
+def test_segunda_convocatoria_solo_si_el_aviso_es_la_segunda():
+    for nombre in ("dlpsa_segunda_convocatoria_futura.txt", "polimed_segunda_convocatoria_futura.txt"):
+        texto = leer(nombre)
+        assert not p.es_segunda_convocatoria(texto, p.normalizar(texto))
+        r = p.presupuestar(texto, ahora=AHORA)
+        assert r.dias == 5 and r.nota_lineas == 4 and r.nota_adicional == 10000 and r.total == 160000
+        assert not r.advertencias   # 'El Directorio comunica…' se reconoce como nota; lugar/fecha+firma no cuentan
+    for t in ("SEGUNDA CONVOCATORIA\nASAMBLEA GENERAL ORDINARIA",
+              "En segunda convocatoria se convoca a los accionistas",
+              "Por no haberse reunido el quórum en la primera convocatoria"):
+        assert p.es_segunda_convocatoria(t, p.normalizar(t))
+
+
+def test_lugar_fecha_con_dias_del_mes_y_firma_en_la_misma_linea_no_cuenta():
+    assert p.es_pie_no_cobrable("Asunción, 02 días del mes de diciembre de 2026\t\t\t      El Directorio")
+    assert not p.es_pie_no_cobrable("El Directorio comunica que la asamblea se realizará en el local.")

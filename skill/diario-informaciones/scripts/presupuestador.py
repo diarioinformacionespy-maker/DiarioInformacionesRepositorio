@@ -97,21 +97,40 @@ def detectar_entidad(texto: str, t: str) -> str | None:
     return None
 
 
+def _es_encabezado_orden(linea_norm: str) -> bool:
+    """Línea que ES el encabezado 'ORDEN DEL DIA' (corta, empieza con eso), no una mención en un párrafo."""
+    l = linea_norm.strip(" \t.:-*_")
+    return bool(re.match(r"orden\s+del\s+dia\b", l)) and len(l) < 40
+
+
+def _indices_orden(lineas: list[str]) -> list[int]:
+    """Índices de las líneas 'ORDEN DEL DIA'. Si ninguna es un encabezado propio (el texto lo menciona
+    dentro de un párrafo), se usan todas las menciones. Así 'para tratar los puntos del orden del día'
+    en la introducción no cuenta como una segunda convocatoria (RIO DE ARENA, 02/12/2026)."""
+    norm = [normalizar(l) for l in lineas]
+    cab = [i for i, l in enumerate(norm) if _es_encabezado_orden(l)]
+    if cab:
+        return cab
+    return [i for i, l in enumerate(norm) if re.search(r"orden\s+del\s+dia", l)]
+
+
 def contar_temas(texto: str) -> list[int]:
     """Cuenta los puntos del orden del dia. Devuelve una lista: una cantidad por asamblea.
     Si los puntos vienen numerados/con viñeta se cuentan así; si no (la numeración automática de
     Word se pierde al extraer el texto), cada línea no vacía hasta el primer marcador de corte
     (nota, firma, lugar y fecha, datos del cliente) es un tema (Eddy 02/12/2026)."""
-    norm = normalizar(texto)
-    partes = re.split(r"orden\s+del\s+dia", norm)
-    if len(partes) < 2:
+    lineas = texto.splitlines()
+    idx = _indices_orden(lineas)
+    if not idx:
         return []
     resultado = []
     item = re.compile(r"^\s*(\d{1,2}|[a-z]|[ivx]{1,4})\s*[\)\.\-–°º]\s*\S|^\s*[-•*]\s*\S", re.M)
     sin_numerar = temas_sin_numerar(texto)
-    for k, seg in enumerate(partes[1:]):
+    for k, i in enumerate(idx):
+        fin = idx[k + 1] if k + 1 < len(idx) else len(lineas)
+        seg = normalizar("\n".join(lineas[i + 1:fin]))
         # cortar donde empieza otra convocatoria / firma
-        seg = re.split(r"\n\s*(asamblea\s+general|el directorio|la comision|nota:|obs)", seg)[0]
+        seg = re.split(r"\n\s*(asamblea\s+general|el directorio|la comision|nota:|obs)", "\n" + seg)[0]
         n = len(item.findall(seg))
         if n == 0 and k < len(sin_numerar):
             n = len(sin_numerar[k])
@@ -150,7 +169,7 @@ def agenda_sin_numerar(lineas_tras_encabezado: list[str]) -> tuple[list[str], li
 def temas_sin_numerar(texto: str) -> list[list[str]]:
     """Por cada encabezado 'ORDEN DEL DÍA', los temas sin numerar (ver agenda_sin_numerar)."""
     lineas = texto.splitlines()
-    idx = [i for i, l in enumerate(lineas) if re.search(r"orden\s+del\s+dia", normalizar(l))]
+    idx = _indices_orden(lineas)
     return [agenda_sin_numerar(lineas[i + 1:])[0] for i in idx]
 
 
@@ -167,7 +186,7 @@ def agenda_dudosa(texto: str) -> bool:
 
 
 def contar_asambleas(t: str) -> int:
-    n = len(re.findall(r"orden\s+del\s+dia", t))
+    n = len(_indices_orden(t.splitlines()))
     return max(n, 1)
 
 
@@ -235,6 +254,9 @@ def contar_lineas(texto: str, desde_por_escritura: bool = True) -> int:
 _FIRMAS_PIE = ("el directorio", "la comision directiva", "el consejo de administracion", "la gerencia",
                "el presidente", "la presidencia", "el sindico", "la administracion")
 _RE_LUGAR_FECHA = re.compile(r"^[a-z .]{3,40},?\s+\d{1,2}\s+(de\s+)?[a-z]+\s+(de\s+|del\s+)?\d{1,2}?\.?\d{3,4}\.?-?$")
+# 'Asunción, 02 días del mes de diciembre de 2026   El Directorio' (lugar/fecha + firma en la misma línea)
+_RE_LUGAR_FECHA_MES = re.compile(r"^[a-z .]{3,40},?\s+\d{1,2}\s+dias\s+del\s+mes\s+de\s+[a-z]+\s+(de|del)\s+\d{4}\.?\s*"
+                                 r"(-?\s*(el directorio|la comision directiva|el consejo de administracion|la gerencia|el presidente|el sindico))?\.?$")
 
 
 def es_pie_no_cobrable(linea: str) -> bool:
@@ -243,7 +265,8 @@ def es_pie_no_cobrable(linea: str) -> bool:
     n = normalizar(linea).strip(" .-:")
     if n in _FIRMAS_PIE:
         return True
-    return bool(_RE_LUGAR_FECHA.match(n))
+    n = re.sub(r"\s+", " ", n)
+    return bool(_RE_LUGAR_FECHA.match(n) or _RE_LUGAR_FECHA_MES.match(n))
 
 
 # --------------------------------------------------------------------------- #
@@ -253,6 +276,7 @@ def es_pie_no_cobrable(linea: str) -> bool:
 _RE_INICIO_NOTA = re.compile(
     r"^(nota|notas|obs|observacion|observaciones|se recuerda|se comunica|se informa|se hace saber|"
     r"se pone en conocimiento|se pone a conocimiento|se solicita|recordatorio|importante|atencion|"
+    r"el directorio (comunica|informa|hace saber|recuerda)|la comision directiva (comunica|informa|hace saber|recuerda)|"
     r"asimismo|a los efectos|para asistir|los senores accionistas|los accionistas)\b")
 _RE_PIE_CLIENTE = re.compile(r"^(datos de la empresa|datos del cliente|datos de facturacion|razon social\s*:|ruc\s*[:\d]|ruc\s+\d|contador\s*:)")
 _RE_CARGO = re.compile(r"^(firmado|presidente|vicepresidente|secretari[oa]|director|directora|sindico|sindica|"
@@ -266,16 +290,13 @@ def extraer_nota_asamblea(texto: str) -> tuple[str, bool]:
     NO incluye firma, lugar y fecha, cargos ni el bloque 'DATOS DE LA EMPRESA'.
     confiable=False cuando el límite de la nota es una conjetura (revisar a mano)."""
     lineas = [l.strip() for l in texto.splitlines() if l.strip()]
-    # 1) cortar el bloque de datos del cliente (facturación), no es parte del aviso
-    lineas = _cortar_pie_cliente(lineas)
-    # 2) ubicar el último "orden del día"
-    idx_orden = None
-    for i, l in enumerate(lineas):
-        if re.search(r"orden\s+del\s+dia", normalizar(l)):
-            idx_orden = i
+    # 1) ubicar el último "orden del día" (antes de cortar: un 'RUC:' al comienzo del aviso no es el pie)
+    ords = _indices_orden(lineas)
+    idx_orden = ords[-1] if ords else None
     if idx_orden is None:
         return "", False
-    resto = lineas[idx_orden + 1:]
+    # 2) cortar el bloque de datos del cliente (facturación) que viene DESPUÉS del orden del día
+    resto = _cortar_pie_cliente(lineas[idx_orden + 1:])
     # 3) inicio de la nota: primer párrafo con marcador
     inicio = next((i for i, l in enumerate(resto) if _RE_INICIO_NOTA.match(normalizar(l))), None)
     confiable = True
@@ -516,9 +537,27 @@ def presupuestar(texto: str, *, dias: int | None = None, fecha_asamblea: date | 
     return r
 
 
+def es_segunda_convocatoria(texto: str, t: str) -> bool:
+    """True solo si el aviso MISMO es la segunda convocatoria (título/introducción 'segunda convocatoria',
+    'en segunda convocatoria se convoca', 'por no haberse reunido el quórum'). Una mención a futuro
+    ('la segunda convocatoria queda fijada una hora después de la primera') NO lo vuelve segunda
+    (POLIMED / LA POLICLINICA, 02/12/2026)."""
+    primeras = [normalizar(l) for l in texto.splitlines() if l.strip()][:3]
+    if any(re.search(r"segunda\s+convocatoria", l) for l in primeras):
+        return True
+    if re.search(r"en\s+segunda\s+convocatoria[,;]?\s+se\s+convoca|por\s+no\s+haberse\s+(reunido|alcanzado|logrado)|"
+                 r"no\s+habiendo(se)?\s+(reunido|alcanzado|logrado)|fracas[oó]\s+la\s+primera|"
+                 r"segunda\s+convocatoria\s+de\s+la\s+asamblea\s+(general\s+)?(ordinaria|extraordinaria)?\s*(convocada|del dia)", t):
+        return True
+    # regla anterior (solo segunda y nunca primera), pero ignorando oraciones de aviso a futuro
+    sin_futuro = re.sub(r"[^.\n]*segunda\s+convocatoria[^.\n]*(queda|quedara|sera|seria|se\s+constituira|se\s+realizara|"
+                        r"fijada|fijado|una\s+\(?1?\)?\s*hora|1\s+hora|media\s+hora|despues\s+de|transcurrid|cualquiera)[^.\n]*", " ", t)
+    return bool(re.search(r"segunda\s+convocatoria", sin_futuro)) and not re.search(r"primera\s+convocatoria", t)
+
+
 def _asamblea(r, texto, t, dias_txt, fecha_asamblea, ahora, tar, cfg):
     r.entidad = detectar_entidad(texto, t)
-    segunda = bool(re.search(r"segunda\s+convocatoria", t)) and not re.search(r"primera\s+convocatoria", t)
+    segunda = es_segunda_convocatoria(texto, t)
 
     # Items legales minimos
     fechas = encontrar_fechas(texto)

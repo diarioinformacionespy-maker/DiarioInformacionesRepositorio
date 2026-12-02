@@ -95,3 +95,35 @@ export function iniciarCierre(sock) {
     } catch (e) { console.error('📊 Cierre:', e.message) }
   }, 60_000)
 }
+
+// Detalle ordenado de los movimientos de GNB de un día (lo pide gerencia con "detalle de hoy").
+const nombre = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/(^|\s)\S/g, (c) => c.toUpperCase()).slice(0, 38) || '(sin nombre)'
+export function armarDetalle(gnb, dia) {
+  const L = [`📋 *Detalle GNB · ${fechaTexto(isoAFecha(dia))}*`, '']
+  const bloque = (titulo, lista, quien, nota) => {
+    L.push(`${titulo} (${lista.cantidad})`)
+    if (!lista.cantidad) { L.push('Ninguna.', ''); return }
+    for (const x of lista.detalle) {
+      L.push(`${x.hora || '--:--'} · *${gs(x.importe)}* · ${nombre(x[quien])}`)
+      const n = String(x[nota] || '').trim()
+      if (n && n !== 'NN' && n.length > 2) L.push(`        _${n.slice(0, 60)}_`)
+    }
+    L.push('')
+  }
+  bloque(`⬇️ *Entradas: ${gs(gnb.entradas.total)}*`, gnb.entradas, 'de', 'comentario')
+  bloque(`⬆️ *Salidas: ${gs(gnb.salidas.total)}*`, gnb.salidas, 'a', 'concepto')
+  L.push(`= *Neto: ${gs(gnb.neto)}*`)
+  return L.join('\n')
+}
+
+// "detalle de hoy", "detalle de ayer", "detalle del 28/11" → aaaa-mm-dd (o null si no es un pedido de detalle)
+export function diaDeDetalle(texto, hoy = hoyPY()) {
+  const t = String(texto).toLowerCase()
+  if (!/detalle|movimientos|entradas y salidas/.test(t)) return null
+  const base = isoAFecha(hoy).getTime()
+  if (/anteayer/.test(t)) return new Date(base - 2 * 86400_000).toISOString().slice(0, 10)
+  if (/ayer/.test(t)) return new Date(base - 86400_000).toISOString().slice(0, 10)
+  const m = t.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/)
+  if (m) return `${m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : hoy.slice(0, 4)}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
+  return hoy
+}

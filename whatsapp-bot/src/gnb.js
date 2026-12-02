@@ -20,7 +20,11 @@ function cuerpo(payload) {
 const campo = (t, etiquetas) => {
   for (const e of etiquetas) {
     const m = t.match(new RegExp(e + '\\s*:\\s*(.+?)(?=\\s+(?:N° Comprobante|Nro\\. de Comprobante|Referencia|Fecha y [Hh]ora|Enviado por|Entidad Pagadora|N° Cuenta Pagador|Importe|Cuenta [Cc]r[eé]dito|Cuenta D[eé]bito|Denominaci[oó]n cr[eé]dito|Comentario|Nombre del Ordenante|Nombre del Destinatario|Moneda|Tipo|Concepto|Ordenante|Cuenta|Entidad Beneficiaria|Cliente Beneficiario|N° Cuenta Beneficiario)\\s*:|\\s+Seguinos|\\s+La acreditaci|\\s+©|$)'))
-    if (m) return m[1].trim()
+    if (m) {
+      // si el campo viene vacío, la expresión se "come" el pie del correo: se corta ahí
+      const v = m[1].split(/\s*(?:Seguinos en|021 417 6000|www\.bancognb|La direcci[oó]n de correo|©)/)[0].trim()
+      return /^(N° )?Comprobante:?$/i.test(v) ? '' : v
+    }
   }
   return ''
 }

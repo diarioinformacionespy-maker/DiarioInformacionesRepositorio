@@ -343,6 +343,14 @@ def adicional_nota(lineas: int, tar: dict) -> int:
     return adicional
 
 
+def tramos_constitucion(lineas: int) -> tuple[int, int]:
+    """Constitución / modificación de estatuto: base hasta 8 líneas y +10.000 cada 3 líneas
+    O FRACCIÓN (Eddy 03/12/2026, caso SALAMANDRAS; reemplaza la regla del 09/11 que no cobraba
+    el tramo incompleto). Devuelve (líneas adicionales, tramos a cobrar = ceil(adicionales / 3))."""
+    extra = max(0, lineas - 8)
+    return extra, -(-extra // 3)
+
+
 def calcular_nota_asamblea(texto: str, tar: dict) -> tuple[int | None, int, bool, str]:
     """-> (lineas, adicional, confiable, texto_nota). lineas None si no hay nota."""
     import math
@@ -502,11 +510,12 @@ def presupuestar(texto: str, *, dias: int | None = None, fecha_asamblea: date | 
         tb = tar[r.tipo]
         r.dias = tb["dias"]
         lineas = contar_lineas(texto)
-        extra = max(0, (lineas - 8) // 3)   # Hugo 09/11: tramo de 3 incompleto NO se cobra
+        lineas_extra, tramos = tramos_constitucion(lineas)
         r.lineas_desglose.append(("Base hasta 8 líneas", tb["base_hasta_8_lineas"]))
-        if extra:
-            r.lineas_desglose.append((f"{lineas} líneas: {extra} tramo(s) completo(s) de 3 líneas extra",
-                                      extra * tb["extra_cada_3_lineas"]))
+        if tramos:
+            r.lineas_desglose.append((f"Extracto de {lineas} líneas: {lineas_extra} líneas adicionales "
+                                      f"({tramos} tramo{'s' if tramos != 1 else ''} de 3 o fracción)",
+                                      tramos * tb["extra_cada_3_lineas"]))
         r.detalle_unitario = "por 3 días de publicación (orientativo)"
         r.marcar("Monto ORIENTATIVO: las líneas reales se calculan a ojo según el formato del diario.")
     elif r.tipo == "edicto_extravio":

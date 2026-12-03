@@ -740,8 +740,8 @@ Fuente: resumen pegado por Eddy, no verificado por un abogado. Normas citadas: L
 
 | Concepto | Costo (Gs.) |
 |---|---|
-| Constitución de sociedad, hasta 8 líneas (3 días) | 140.000 (+10.000 por cada 3 líneas más) |
-| Modificación de estatuto, hasta 8 líneas (3 días) | 140.000 (+10.000 por cada 3 líneas más) |
+| Constitución de sociedad, hasta 8 líneas (3 días) | 140.000 (+10.000 cada 3 líneas o fracción) |
+| Modificación de estatuto, hasta 8 líneas (3 días) | 140.000 (+10.000 cada 3 líneas o fracción) |
 | Edictos / extravíos, publicación (1 día) | 100.000 |
 | Registro de marca (3 días), con logo | 35.000 por expediente + 25.000 por logo = 60.000 |
 | Registro de marca (3 días), sin logo | 25.000 por expediente |
@@ -755,7 +755,7 @@ Fuente: resumen pegado por Eddy, no verificado por un abogado. Normas citadas: L
 **Reglas de cálculo confirmadas por Hugo Gomez (6/11/2026):**
 
 - **Marcas:** cada expediente se cobra por separado. Si varios expedientes llevan el **mismo logo** (ej. una marca con varias clases), se unifican en **una sola publicación** y el logo se cobra **una sola vez**. Solo se cobra el logo por separado cuando los logos son distintos. Ejemplo: 5 expedientes con el mismo logo = 5 × 35.000 + 1 × 25.000 (no 5 × 60.000).
-- **Constitución y modificación de estatuto:** la cantidad de líneas varía mucho. Se calcula con el método de Hugo (ver §14): contar las líneas desde "Por escritura" hasta el final, 8 de base y Gs. 10.000 por cada tramo completo de 3 líneas (el incompleto no se cobra).
+- **Constitución y modificación de estatuto:** la cantidad de líneas varía mucho. Se calcula con el método de Hugo (ver §14): contar las líneas desde "Por escritura" hasta el final, 8 de base y **+10.000 cada 3 líneas o fracción (Eddy 03/12/2026, caso SALAMANDRAS)**: el tramo incompleto SÍ se cobra.
 - **Asambleas:** son los avisos más frecuentes y se cotizan por cantidad de temas a tratar. **Cada asamblea se cotiza por separado**, aunque se publiquen juntas. **Por defecto son 5 días de publicación**; el 3 días se usa solo si el cliente lo pide. Ejemplo: una convocatoria con asamblea extraordinaria (5 temas) y ordinaria (4 temas) = 150.000 + 150.000 = 300.000 Gs. No se suman los temas en una sola tarifa, a diferencia de las marcas. Son el caso prioritario para automatizar.
 - Lo que la lista no cubre (formatos especiales, urgencias, recargos) queda como **"consultar"** para una persona. No inventar recargos.
 - Redondear siempre al guaraní entero y mostrar el desglose.
@@ -973,9 +973,9 @@ Cada transferencia a la cuenta GNB del diario genera un correo del banco a diari
 - Extracto completo → cotizar **3 días** por líneas, con el **método de Hugo (09/11/2026)**:
   1. **Contar las líneas desde "Por escritura…" hasta el final del texto**, tal como vienen en el texto del cliente. Los títulos ("CONSTITUCIÓN DE SOCIEDAD", el nombre de la sociedad) **no cuentan**.
   2. **Las primeras 8 líneas** forman el precio base: **Gs. 140.000**.
-  3. **Desde la línea 9**, se suman **Gs. 10.000 por cada tramo COMPLETO de 3 líneas** (9–11, 12–14, 15–17…). **Si el excedente no completa 3 líneas, NO se cobra** (Hugo, 09/11 12:00).
-  4. **Fórmula:** `total = 140.000 + 10.000 × piso((líneas − 8) / 3)`, con mínimo 140.000.
-  5. **Ejemplo, SISTEMA S.A.:** 19 líneas → 11 adicionales → 3 tramos completos (las 2 líneas sobrantes no se cobran) → **Gs. 170.000**. Claude primero estimó 210.000 contando por caracteres y después 180.000 cobrando el tramo incompleto: los dos son errores. **No** se cuenta por caracteres y el tramo incompleto **no** se cobra.
+  3. **Desde la línea 9**, se suman **+10.000 cada 3 líneas o fracción (Eddy 03/12/2026, caso SALAMANDRAS)** (9–11, 12–14, 15–17…). **El tramo incompleto SÍ se cobra** (reemplaza la regla de Hugo del 09/11 que no lo cobraba). Ejemplos: 8 líneas → 140.000 · 9 → 150.000 · 11 → 150.000 · 12 → 160.000 · 25 → 200.000.
+  4. **Fórmula:** `total = 140.000 + 10.000 × techo((líneas − 8) / 3)`, con mínimo 140.000.
+  5. **Ejemplo, SALAMANDRAS (03/12/2026):** 25 líneas → 17 adicionales → 6 tramos de 3 o fracción → **Gs. 200.000** (no 190.000). Con la regla vigente, SISTEMA S.A. (19 líneas → 11 adicionales → 4 tramos) sería Gs. 180.000. **No** se cuenta por caracteres sueltos; el presupuestador muestra "Extracto de N líneas: M líneas adicionales (T tramos de 3 o fracción)".
   6. En el presupuesto se muestra el desglose: líneas totales, base y adicionales.
 - **Modificación de estatuto:** misma tarifa y misma lógica (extracto de la escritura de modificación).
 

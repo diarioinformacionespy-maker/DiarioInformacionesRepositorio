@@ -60,7 +60,6 @@ export function armarCierre(pool, hoy = hoyPY(), gnb = null) {
   const L = [`📊 *Cierre del ${fechaTexto(isoAFecha(hoy))}*`, '']
   if (gnb) {
     L.push(`🏦 *GNB:* entró *${gs(gnb.entradas.total)}* (${gnb.entradas.cantidad}) · salió *${gs(gnb.salidas.total)}* (${gnb.salidas.cantidad})`)
-    L.push(`   Neto del día: *${gs(gnb.neto)}*`)
   } else L.push('🏦 GNB: no pude leer los movimientos de hoy.')
   const fresca = !pool.sinCopia && String(new Date(pool.actualizado || 0).toLocaleDateString('en-CA', { timeZone: 'America/Asuncion' })) === hoy
   if (fresca) {
@@ -112,7 +111,7 @@ export function armarDetalle(gnb, dia) {
   }
   bloque(`⬇️ *Entradas: ${gs(gnb.entradas.total)}*`, gnb.entradas, 'de', 'comentario')
   bloque(`⬆️ *Salidas: ${gs(gnb.salidas.total)}*`, gnb.salidas, 'a', 'concepto')
-  L.push(`= *Neto: ${gs(gnb.neto)}*`)
+  while (L.at(-1) === '') L.pop()
   return L.join('\n')
 }
 

@@ -203,7 +203,7 @@ En esos casos, además del borrador, se deja una **tarjeta en el Tablero de Pend
   - **LUGAR "EN LA SEDE SOCIAL" / "DOMICILIO SOCIAL" / "DOMICILIO FISCAL" ES VÁLIDO (Eddy, 17/11/2026, caso PENCO S.A. de Baker Tilly)**: si la convocatoria dice que la asamblea se hará en la sede social, el domicilio social o el domicilio fiscal, **NO** hace falta la dirección completa. **No** se la pide al cliente, **no** se marca como "falta dato", **no** se pone "(? Consultar dirección)" en el corregido y **no** frena la confirmación. Solo se pide la dirección cuando la convocatoria no dice NADA sobre el lugar.
   - **SUB-ÍTEMS CUENTAN COMO TEMAS (Eddy, 16/11/2026, caso BOXES AUTO SPA)**: cada sub-ítem (a, b, c, d… o 2.1, 2.2…) es un ítem más del orden del día. Ejemplo: 1, 2, 2a, 2b, 2c, 2d, 3 = **7 temas** → Gs. 170.000 (5 días). En el presupuesto y en el Pool se escribe la cantidad real de temas contando los sub-ítems (nunca "3 puntos" si hay sub-ítems).
   - **No aplica** (precio fijo, no se cuentan líneas): transferencias de marca, licencias de uso y denuncias policiales.
-  - **Cooperativas:** suelen ser muy largas. NO se cotizan automáticamente. Pasan primero por diseño y después se define el precio. Dejar un borrador "Recibido, en breve le enviamos el presupuesto", avisarle a Hugo y no inventar monto.
+  - **Cooperativas y sindicatos (Luzana, 05/12/2026):** se cotizan como asamblea de 3 días, Gs. 140.000 (ver regla SINDICATOS Y COOPERATIVAS). Si el texto es excepcionalmente largo, avisar a Hugo antes de enviar.
   - **Licencias de uso (Hugo, 10/11/2026):** Gs. 88.000 POR CADA expediente (Hugo, 10/11), 1 día de publicación. Llegan como las marcas y transferencias, casi siempre de los estudios Berkemeyer o Abente Stewart. A ellos NO se les dice fecha ni precio: solo "Recibido".
 
 - **REGLA POR DEFECTO: TODO LO QUE NO CIERRA VA AL TABLERO DE PENDIENTES (Eddy, 10/11/2026).**
@@ -253,6 +253,7 @@ En esos casos, además del borrador, se deja una **tarjeta en el Tablero de Pend
 
 - **ASAMBLEAS DE FUNDACIONES** (Eddy, 16/11/2026, caso Fundación Marco Aguayo): mismo precio que una S.A. (tabla por temas), PERO en el presupuesto se especifican los días a publicar con el precio por separado: "Publicación por 3 días: Gs. X / Publicación por 5 días: Gs. Y" (ej. 1-5 temas: 3 días 140.000 · 5 días 150.000) y se le pide al cliente que indique por cuántos días quiere publicar.
 - **ASAMBLEAS DE ASOCIACIONES** (Hugo, 11/11/2026, caso APEJA): se cotizan IGUAL que las de S.A.: misma tabla por temas y 5 días de publicación (1 a 5 temas = Gs. 150.000).
+- **SINDICATOS Y COOPERATIVAS — REGLA GENERAL (Luzana, 05/12/2026, caso S.E.O.D.I.P.S.):** sus convocatorias a asamblea **NO se rigen por lo establecido para las S.A.** (no aplica el Art. 1082 ni los 5 días). Por su normativa publican **3 días con 8 días de anticipación** a la asamblea, y se cotizan **Gs. 140.000** (tarifa de asamblea por 3 días). No se les pide diferencia a 150.000. **Excepción:** si el cliente pide expresamente 5 días, se publica 5 días con la tarifa normal de asamblea (Gs. 150.000 hasta 5 temas). Error del 04/12: a S.E.O.D.I.P.S. (sindicato del IPS) se le pidió una diferencia de 10.000 como si fuera S.A.
 - **Correos rescatados de spam:** el guardado automático puede tardar hasta la siguiente vuelta en subir los adjuntos al Drive (APEJA tardó ~1 h). Si el adjunto no está, se deja el borrador de recepción y se presupuesta cuando aparezca.
 
 - **SI HUGO YA RESPONDIÓ A MANO, NO SE REDACTA ENCIMA** (Eddy, 11/11/2026).
@@ -530,7 +531,7 @@ Pedir además: razón social completa, si es primera o segunda convocatoria, hor
 | Extraordinaria, primera | 5 días | entre 10 y 30 días antes |
 | Segunda, tras asamblea no realizada | 3 días | mínimo 8 días antes; dentro de los 30 días siguientes a la asamblea caída |
 
-Las convocatorias simultáneas tienen regla propia (art. 1083). Cooperativas, asociaciones civiles, clubes y otras entidades pueden tener leyes especiales y estatutos con cantidades y plazos distintos: no aplicar esta regla automáticamente.
+Las convocatorias simultáneas tienen regla propia (art. 1083). Cooperativas y sindicatos: 3 publicaciones con 8 días de anticipación (Luzana 05/12/2026). Asociaciones civiles, clubes y otras entidades pueden tener leyes especiales y estatutos con cantidades y plazos distintos: no aplicar esta regla automáticamente.
 
 **Interpretación en disputa:** la Resolución DGPEJBF 03/2022 (art. 2) dice que las 5 publicaciones están dentro de los 10 días de anticipación. La Guía de Sociedades 2025 (Vouga Abogados) dice que deben pasar al menos 10 días desde la última publicación hasta la asamblea. Criterio preventivo por defecto: 5 publicaciones consecutivas y al menos 10 días desde la última hasta la asamblea. El asesor jurídico del diario define el criterio final.
 
@@ -561,7 +562,8 @@ Las convocatorias simultáneas tienen regla propia (art. 1083). Cooperativas, as
 | Tipo de entidad | Norma aplicable | Publicaciones | Anticipación | Estado |
 |---|---|---|---|---|
 | Sociedad anónima (S.A.) | Código Civil, arts. 1079 a 1084 | 5 (primera convocatoria) | 10 a 30 días; criterio conservador: 10 días desde la última publicación | Pasado en esta sección; falta validar con abogado |
-| Cooperativa | Por definir (ley de cooperativas y estatutos) | Por definir | Por definir | **Pendiente** |
+| Cooperativa | Ley 438/94 y estatutos | 3 (5 si el cliente lo pide) | 8 días antes de la asamblea | **Definido por Luzana 05/12/2026** |
+| Sindicato | Normativa laboral y estatutos | 3 (5 si el cliente lo pide) | 8 días antes de la asamblea | **Definido por Luzana 05/12/2026** |
 | Asociación civil | Por definir (Código Civil y estatutos) | Por definir | Por definir | **Pendiente** |
 | Club y otras entidades | Por definir (estatutos y norma especial) | Por definir | Por definir | **Pendiente** |
 

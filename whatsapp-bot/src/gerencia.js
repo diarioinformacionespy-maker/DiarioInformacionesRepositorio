@@ -1,4 +1,4 @@
-// Modo gerencia: Luzana (GERENCIA_NUMEROS) le pregunta al bot por WhatsApp sobre el negocio
+// Modo gerencia: los números de GERENCIA_NUMEROS (Luzana y el programador) le preguntan al bot por WhatsApp sobre el negocio
 // ("de los no cobrados del fin de semana, cuántos ya pagaron?", "cuánto entró hoy por GNB?").
 // Claude responde usando herramientas de SOLO LECTURA: la copia del Pool (POOL_ACTUAL.json del Drive)
 // y los avisos de crédito del Banco GNB que llegan al Gmail del diario.
@@ -93,7 +93,7 @@ async function ejecutar(nombre, input) {
 function sistema() {
   let cierre = ''
   try { const c = JSON.parse(readFileSync('./data/cierre.json', 'utf8')); if (c.texto) cierre = `\n\nÚLTIMO CIERRE DEL DÍA QUE LE MANDASTE (${c.dia}):\n${c.texto}` } catch {}
-  return `Sos el asistente de gerencia de Diario Informaciones (avisos legales, Asunción). Le respondés por WhatsApp a Luzana, la gerente y dueña, preguntas sobre el negocio: cobros, pagos por GNB, avisos pendientes de pago, pedidos, ocupación de los días.
+  return `Sos el asistente de gerencia de Diario Informaciones (avisos legales, Asunción). Le respondés por WhatsApp a la gerencia del diario (Luzana, la gerente y dueña, u otra persona autorizada) preguntas sobre el negocio: cobros, pagos por GNB, avisos pendientes de pago, pedidos, ocupación de los días.
 Ahora es ${ahoraPY()} (hora de Asunción). Hoy es ${hoyPY()}.
 
 CÓMO TRABAJÁS

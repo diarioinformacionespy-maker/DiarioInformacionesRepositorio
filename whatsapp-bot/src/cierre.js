@@ -126,3 +126,42 @@ export function diaDeDetalle(texto, hoy = hoyPY()) {
   if (m) return `${m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : hoy.slice(0, 4)}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
   return hoy
 }
+
+// ---------- "cuántos avisos hay hoy / el lunes / corriendo" (gerencia) ----------
+const DSEM = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado']
+const sinTilde = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+// Devuelve aaaa-mm-dd si el mensaje pregunta por los avisos de un día; si no, null.
+export function diaDeAvisos(texto, hoy = hoyPY()) {
+  const t = sinTilde(texto)
+  if (!/aviso|publicacion|corriendo|vigente|salen|sale /.test(t)) return null
+  if (/pagad|cobr|gnb|entro|salio|detalle/.test(t)) return null // eso es plata, no avisos
+  const base = isoAFecha(hoy)
+  const mas = (n) => new Date(base.getTime() + n * 86400_000).toISOString().slice(0, 10)
+  if (/pasado manana/.test(t)) return mas(2)
+  if (/manana/.test(t)) return mas(1)
+  const m = t.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/)
+  if (m) return `${m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : hoy.slice(0, 4)}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
+  for (let i = 0; i < 7; i++) if (new RegExp('\\b' + DSEM[i] + '\\b').test(t)) return mas((i - base.getUTCDay() + 7) % 7)
+  return hoy
+}
+
+const TIPO = (t = '') => { t = String(t).toLowerCase(); return /marca|licencia|autor/.test(t) ? 'marcas' : /asamblea/.test(t) ? 'asambleas' : /sociedad|constituc|estatut/.test(t) ? 'sociedades/estatutos' : 'otros' }
+export function armarAvisosDia(pool, dia) {
+  if (!pool) return 'Todavía no tengo la copia del Pool. Pruebe de nuevo en unos minutos.'
+  const av = Object.values(pool.avisos || {}).filter((a) => a.estado !== 'liberada' && (a.fechas || []).includes(dia))
+  const nuevos = av.filter((a) => a.fechas[0] === dia), curso = av.length - nuevos.length
+  const porTipo = {}
+  for (const a of av) porTipo[TIPO(a.tipo)] = (porTipo[TIPO(a.tipo)] || 0) + 1
+  const sinPago = av.filter((a) => ['sin_pago', 'presupuestado', 'pago_informado'].includes(a.estado)).length
+  const est = estados(pool)[dia]
+  const ESTADO = { cerrado: '🔒 edición cerrada', lleno: '🔴 lleno', casi: '🟠 casi lleno', abierto: '🟢 abierto' }
+  const copia = pool.actualizado ? new Date(pool.actualizado).toLocaleString('es-PY', { timeZone: 'America/Asuncion', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '?'
+  const L = [`📰 *Avisos del ${fechaTexto(isoAFecha(dia))}*`, '', `*${av.length} avisos* en total`, `   · Empiezan ese día: ${nuevos.length}`, `   · Siguen corriendo: ${curso}`]
+  const tipos = Object.entries(porTipo).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} ${k}`).join(' · ')
+  if (tipos) L.push(`   · ${tipos}`)
+  if (sinPago) L.push(`⚠️ ${sinPago} todavía sin pago confirmado`)
+  if (est) L.push(`Estado del día: ${ESTADO[est] || est}`)
+  L.push('', `_Pool actualizado: ${copia}_`)
+  return L.join('\n')
+}

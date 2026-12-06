@@ -14,7 +14,8 @@ import { etiquetar, quitarEtiqueta } from './etiquetas.js'
 import { esEquipo } from './alertas.js'
 import { mensajeProgramador } from './memoria.js'
 import { esGerencia, responderGerencia } from './gerencia.js'
-import { armarDetalle, diaDeDetalle } from './cierre.js'
+import { armarDetalle, diaDeDetalle, armarAvisosDia, diaDeAvisos } from './cierre.js'
+import { poolCompleto } from './pool.js'
 import { movimientosGnb } from './gnb.js'
 import * as R from './respuestas.js'
 import { responderIA, transcribirAudio } from './ia.js'
@@ -172,7 +173,11 @@ async function contestar(sock, { jid, ids, principal, nombre, telefono }) {
       await sock.sendPresenceUpdate('composing', jid).catch(() => {})
       const ultimo = [...c.msgs].reverse().find((m) => m.rol === 'cliente')?.texto || ''
       const dia = diaDeDetalle(ultimo.replace(/^\[Responde a este mensaje:[\s\S]*?"\]\n/, ''))
-      const t = dia ? armarDetalle(await movimientosGnb(dia, dia), dia) : await responderGerencia(c.msgs)
+      const limpio = ultimo.replace(/^\[Responde a este mensaje:[\s\S]*?"\]\n/, '')
+      const diaAv = dia ? null : diaDeAvisos(limpio)
+      const t = dia ? armarDetalle(await movimientosGnb(dia, dia), dia)
+        : diaAv ? armarAvisosDia(poolCompleto(), diaAv)
+        : await responderGerencia(c.msgs)
       await sock.sendMessage(jid, { text: t.replace(/\*\*(.+?)\*\*/g, '*$1*') })
       anotar(principal, 'diario', t)
     } catch (e) {

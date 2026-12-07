@@ -80,6 +80,8 @@ def detectar_tipo(t: str) -> str:
 def detectar_entidad(texto: str, t: str) -> str | None:
     if "cooperativa" in t:
         return "cooperativa"
+    if re.search(r"\bsindicat|\bsindical|\bgremio\s+de\s+trabajadores|\bsind\.", t):
+        return "sindicato"
     if "mutual" in t:
         return "mutual"
     if "club" in t:
@@ -564,6 +566,9 @@ def es_segunda_convocatoria(texto: str, t: str) -> bool:
     return bool(re.search(r"segunda\s+convocatoria", sin_futuro)) and not re.search(r"primera\s+convocatoria", t)
 
 
+ENTIDADES_GREMIALES = ("sindicato", "cooperativa")
+
+
 def _asamblea(r, texto, t, dias_txt, fecha_asamblea, ahora, tar, cfg):
     r.entidad = detectar_entidad(texto, t)
     segunda = es_segunda_convocatoria(texto, t)
@@ -584,13 +589,21 @@ def _asamblea(r, texto, t, dias_txt, fecha_asamblea, ahora, tar, cfg):
         r.faltantes.append("Tipo de asamblea (ordinaria o extraordinaria).")
 
     # Dias de publicacion
-    if r.entidad == "sa" or r.entidad is None:
+    gremial = r.entidad in ENTIDADES_GREMIALES
+    if gremial:
+        # Luzana 05/12/2026: sindicatos y cooperativas NO se rigen por S.A. (ni Art. 1082 ni 5 dias):
+        # 3 dias con 8 dias de anticipacion, Gs. 140.000 total. Excepcion: el cliente pide 5 dias expresamente.
+        r.dias = 5 if dias_txt == 5 else 3
+        if r.dias == 3 and dias_txt and dias_txt != 3:
+            r.advertencias.append(f"El cliente pidió {dias_txt} días: para sindicatos/cooperativas solo 3 (tarifa 140.000) "
+                                  "o 5 pedidos expresamente. Verificar.")
+    elif r.entidad == "sa" or r.entidad is None:
         r.dias = dias_txt or (3 if segunda else 5)
     else:
         r.dias = dias_txt
     if r.entidad is None:
         r.marcar("Tipo jurídico de la entidad no identificado: consultar.")
-    elif r.entidad != "sa":
+    elif not gremial and r.entidad != "sa":
         r.marcar(f"Entidad '{r.entidad}': plazos legales PENDIENTES en el skill. Derivar a una persona.")
         r.estado = REVISION
         if not dias_txt:
@@ -605,6 +618,12 @@ def _asamblea(r, texto, t, dias_txt, fecha_asamblea, ahora, tar, cfg):
         r.lineas_desglose.append((f"{etiqueta}: {n or '?'} tema(s), {r.dias} días", monto))
     # Nota final: adicional por líneas (Eddy 02/12/2026). Se suma al total y al desglose.
     lineas_nota, adicional, confiable, _nota = calcular_nota_asamblea(texto, tar)
+    if gremial and r.dias == 3:
+        # Tarifa 140.000 TOTAL por los 3 dias: no se suma el adicional de nota, solo se avisa si es larga.
+        if lineas_nota and lineas_nota > 3:
+            r.advertencias.append(f"Nota final de {lineas_nota} líneas: la tarifa gremial de 3 días es 140.000 total; "
+                                  "no se suma adicional automático, verificar a mano.")
+        adicional = 0
     r.nota_lineas = lineas_nota
     r.nota_adicional = adicional
     if lineas_nota:
@@ -637,11 +656,15 @@ def _asamblea(r, texto, t, dias_txt, fecha_asamblea, ahora, tar, cfg):
     r.detalle_unitario = (f"cada una por {r.dias} días de publicación" if len(montos) > 1
                           else f"por {r.dias} días de publicación")
 
-    # Fechas (solo S.A., que es la unica regla cargada)
+    # Fechas (S.A. y gremiales; las demas entidades quedan pendientes)
     if fa:
         r.fecha_asamblea = fa.isoformat()
-        if r.entidad == "sa" or r.entidad is None:
-            regla = cfg["plazos"]["sa_segunda" if segunda else "sa_primera"]
+        if gremial or r.entidad == "sa" or r.entidad is None:
+            if gremial:
+                regla = cfg["plazos"].get("gremial_5_dias" if r.dias == 5 else "gremial_3_dias") or \
+                    {"publicaciones": r.dias, "min_dias_desde_ultima": 8, "max_dias_desde_primera": None}
+            else:
+                regla = cfg["plazos"]["sa_segunda" if segunda else "sa_primera"]
             regla = dict(regla, publicaciones=r.dias)
             bloque, motivo = proponer_fechas(fa, regla, ahora, cfg)
             r.motivos.append(motivo)

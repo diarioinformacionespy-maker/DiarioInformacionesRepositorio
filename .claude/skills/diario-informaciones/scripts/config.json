@@ -1,7 +1,9 @@
 {
   "_nota": "Datos operativos del diario. Los marcados PENDIENTE hay que confirmarlos con el equipo.",
   "dias_sin_edicion": [],
-  "dias_sin_inicio": [6],
+  "dias_sin_inicio": [
+    6
+  ],
   "_dias_sin_inicio_ayuda": "Eddy 01/12/2026: el diario sale de lunes a domingo, pero NO se inicia un aviso un domingo (6). Las publicaciones en curso siguen el domingo.",
   "_dias_sin_edicion_ayuda": "PENDIENTE. Numeros de dia de la semana sin diario: 0=lunes ... 6=domingo. Ej: [6] si no sale el domingo.",
   "feriados_sin_edicion": [],
@@ -16,6 +18,16 @@
     },
     "sa_segunda": {
       "publicaciones": 3,
+      "min_dias_desde_ultima": 8,
+      "max_dias_desde_primera": null
+    },
+    "gremial_3_dias": {
+      "publicaciones": 3,
+      "min_dias_desde_ultima": 8,
+      "max_dias_desde_primera": null
+    },
+    "gremial_5_dias": {
+      "publicaciones": 5,
       "min_dias_desde_ultima": 8,
       "max_dias_desde_primera": null
     }

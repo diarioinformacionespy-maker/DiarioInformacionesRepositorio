@@ -1,5 +1,5 @@
 """Pruebas del adicional por la nota final de las asambleas (Eddy 02/12/2026).
-Ejecutar:  python3 -m pytest skill/diario-informaciones/scripts/test_presupuestador_nota.py"""
+Ejecutar:  python3 -m pytest .claude/skills/diario-informaciones/scripts/test_presupuestador_nota.py"""
 import sys
 from datetime import datetime
 from pathlib import Path

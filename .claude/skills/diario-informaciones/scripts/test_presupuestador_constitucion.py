@@ -1,6 +1,6 @@
 """Pruebas de la tarifa de constitución / modificación de estatuto (Eddy 03/12/2026, caso SALAMANDRAS):
 Gs. 140.000 hasta 8 líneas y +Gs. 10.000 cada 3 líneas O FRACCIÓN.
-Ejecutar:  python3 -m pytest skill/diario-informaciones/scripts/test_presupuestador_constitucion.py"""
+Ejecutar:  python3 -m pytest .claude/skills/diario-informaciones/scripts/test_presupuestador_constitucion.py"""
 import sys
 from datetime import datetime
 from pathlib import Path

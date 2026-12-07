@@ -5,7 +5,7 @@ sin depender de la sesión en la nube.
 
 ## Dónde viven las reglas
 - `CLAUDE.md` (esta carpeta) → reglas generales: horarios, envío, borradores.
-- `skill/diario-informaciones/SKILL.md` → reglas de atención, precios, KV.
+- `.claude/skills/diario-informaciones/SKILL.md` → reglas de atención, precios, KV.
 Claude las lee solo cuando se ejecuta dentro de esta carpeta. No hay que copiarlas a mano.
 
 ## Instalación (una sola vez)

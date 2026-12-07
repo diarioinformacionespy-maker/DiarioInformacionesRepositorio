@@ -6,7 +6,7 @@ Los datos viven en el Pool, el Tablero, Gmail y Drive. Esta nota solo resume el 
 - Pool: https://claude.ai/artifact/K8BwwrrupCZmyjLCjTcuop (colecciones: avisos, dias, envios_auto, pagos_sin_asignar, historial, config)
 - Tablero: https://claude.ai/artifact/Kv8tDTU625WrFrJ2qAFA5S (colección pendientes)
 - Corrección de Asambleas: https://claude.ai/artifact/6jTV3HLvW7QoAWzRGGCE4F
-- Skill: /home/user/skill-diario/DIARIO INFORMACIONES/SKILL.md (también skill/diario-informaciones/SKILL.md en el repo)
+- Skill: /home/user/skill-diario/DIARIO INFORMACIONES/SKILL.md (también .claude/skills/diario-informaciones/SKILL.md en el repo)
 - Drive: CORREGIDOS (1U9Qbsjx47OLvRMmi-2q9oP0s6YW28w3n), ORIGINALES/2026-11-19 (1Kb8jljNNhflb34VnjjWEJL0i8ylkUwkX), Adjuntos clientes (1l2VlKylNhWYg2uA6_ocdzVutwjVBDdNd), REPORTES (1P2uyWLlPaMChh0hk90ZB45KNff12Myjo)
 
 ## Reglas vigentes

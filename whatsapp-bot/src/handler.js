@@ -19,7 +19,7 @@ import { poolCompleto } from './pool.js'
 import { movimientosGnb } from './gnb.js'
 import * as R from './respuestas.js'
 import { responderIA, transcribirAudio } from './ia.js'
-import { buscarEjemplares, gmailConfigurado } from './gmail.js'
+import { buscarEjemplares, gmailConfigurado, normalizar, nucleo } from './gmail.js'
 import { texto as fechaTexto, verificarAsamblea, verificarDia, ahora } from './fechas.js'
 
 const HORAS_PAUSA = Number(process.env.HORAS_PAUSA ?? 12)
@@ -267,6 +267,22 @@ async function insistir(sock, { jid, ids, principal }) {
 const ARCHIVO_WEB = 'http://www.editorialinformaciones.com/archivo'
 const fechaLarga = (iso) => fechaTexto(new Date(iso + 'T00:00:00Z'))
 
+// Período completo de la publicación según el Pool (para avisar qué días faltan si todavía está saliendo)
+function periodoEnPool(buscado, fechasEncontradas) {
+  const pool = poolCompleto()
+  if (!pool) return null
+  const n = nucleo(buscado)
+  if (n.length < 3) return null
+  const avisos = Object.values(pool.avisos || {}).filter((a) => a.estado !== 'liberada' && a.fechas?.length &&
+    normalizar(a.cliente).includes(n) && fechasEncontradas.some((f) => a.fechas.includes(f)))
+  if (!avisos.length) return null
+  // si hay dos avisos del mismo cliente (ej. ordinaria y extraordinaria en fechas distintas), se queda con el que más coincide
+  const coincide = (a) => fechasEncontradas.filter((f) => a.fechas.includes(f)).length
+  const max = Math.max(...avisos.map(coincide))
+  const dias = [...new Set(avisos.filter((a) => coincide(a) === max).flatMap((a) => a.fechas))].sort()
+  return { desde: dias[0], hasta: dias.at(-1), cantidad: dias.length, dias }
+}
+
 async function enviarEjemplares(sock, { jid, ids, principal, nombre, telefono }, buscado) {
   const quien = contacto(nombre, telefono)
   if (!gmailConfigurado()) {
@@ -309,12 +325,23 @@ async function enviarEjemplares(sock, { jid, ids, principal, nombre, telefono },
 
   const dias = encontrados.map((e) => fechaLarga(e.fecha))
   const lista = dias.length === 1 ? dias[0] : dias.slice(0, -1).join(', ') + ' y ' + dias.at(-1)
-  await escribir(sock, jid, `La encontré: salió el ${lista}. Ya le envío ${encontrados.length === 1 ? 'la edición' : 'las ediciones'}.`)
+  const ultimaEncontrada = encontrados.map((e) => e.fecha).sort().at(-1)
+  const periodo = periodoEnPool(buscado, encontrados.map((e) => e.fecha))
+  const enCurso = periodo && periodo.hasta > ultimaEncontrada
+  if (enCurso) {
+    await escribir(sock, jid, `Su publicación sale del ${fechaLarga(periodo.desde)} al ${fechaLarga(periodo.hasta)} (${periodo.cantidad} días). Le envío las ediciones que ya salieron: ${lista}.`)
+  } else {
+    await escribir(sock, jid, `La encontré: salió el ${lista}. Ya le envío ${encontrados.length === 1 ? 'la edición' : 'las ediciones'}.`)
+  }
   for (const e of encontrados) {
     await sock.sendMessage(jid, { document: e.pdf, mimetype: 'application/pdf', fileName: e.nombre })
     await pausa(1200)
   }
-  const fin = `Listo. También las tiene en nuestra web, sección ARCHIVO: ${ARCHIVO_WEB}`
+  const hoyIso = ahora().fecha.toISOString().slice(0, 10)
+  const incluyeHoy = enCurso && periodo.dias.includes(hoyIso) && !encontrados.some((e) => e.fecha === hoyIso)
+  const fin = enCurso
+    ? `Las ediciones que faltan${incluyeHoy ? ' (incluida la de hoy, que estará disponible más tarde)' : ''} las puede descargar en nuestra web, sección ARCHIVO, a medida que se publiquen: ${ARCHIVO_WEB}\n\nSi prefiere, vuelva a escribirme al terminar la publicación y se las envío todas por acá.`
+    : `Listo. También las tiene en nuestra web, sección ARCHIVO: ${ARCHIVO_WEB}`
   await escribir(sock, jid, fin)
   anotar(principal, 'diario', `[Se le enviaron al cliente los ejemplares de "${buscado}": ${lista}]`)
   // Sin aviso al equipo: el envío salió bien y no requiere ninguna acción (queda en el registro del servidor).

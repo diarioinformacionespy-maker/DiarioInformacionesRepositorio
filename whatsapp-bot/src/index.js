@@ -16,6 +16,7 @@ import { crearEtiquetas } from './etiquetas.js'
 import { iniciarPool } from './pool.js'
 import { iniciarAlertas } from './alertas.js'
 import { iniciarCierre } from './cierre.js'
+import { conectado as saludConectado, desconectado as saludDesconectado, iniciarSalud } from './salud.js'
 const logger = pino({ level: process.env.LOG_LEVEL || 'warn' })
 
 let reintentos = 0
@@ -72,9 +73,12 @@ async function iniciar() {
       iniciarPool()
       iniciarAlertas(sock)
       iniciarCierre(sock)
+      iniciarSalud(sock)
+      saludConectado(sock).catch(() => {})
     }
 
     if (connection === 'close') {
+      saludDesconectado(lastDisconnect?.error?.output?.statusCode)
       if (conectado) desde = Date.now()
       conectado = false
       const code = lastDisconnect?.error?.output?.statusCode

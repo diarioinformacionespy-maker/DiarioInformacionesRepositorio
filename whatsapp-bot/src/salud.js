@@ -1,8 +1,7 @@
 // Salud del bot, para controlarlo desde WhatsApp sin entrar al servidor.
 // - "#estado" (desde un número de gerencia o el del programador): cómo está el bot ahora.
 // - Si estuvo sin conexión más de 5 minutos, al volver le avisa al programador cuánto duró la caída.
-// - Todos los días a SALUD_HORA (07:00) le manda al programador un "buen día" con el resumen de ayer:
-//   si ese mensaje no llega, el bot está caído o desvinculado.
+// - Opcional (SALUD_BUEN_DIA=1): un "buen día" diario al programador a SALUD_HORA con el resumen de ayer.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { poolCompleto } from './pool.js'
 
@@ -58,7 +57,7 @@ export function estadoTexto() {
 let sockActual = null, iniciado = false
 export function iniciarSalud(sock) {
   sockActual = sock
-  if (iniciado || !PROGRAMADOR) return
+  if (iniciado || !PROGRAMADOR || process.env.SALUD_BUEN_DIA !== '1') return // apagado salvo SALUD_BUEN_DIA=1
   iniciado = true
   setInterval(async () => {
     const hoy = hoyPY()
